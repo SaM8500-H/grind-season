@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08090B">
+  <meta name="description" content="Grind Season — a todo list with battle-pass energy. Capture quests fast, clear them, earn XP, keep your streak alive, and climb the season tiers.">
+  <title>Grind Season — No Zero Days</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/capture.css">
+  <link rel="stylesheet" href="css/side.css">
+  <link rel="stylesheet" href="css/overlays.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- Icon sprite -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.4 2 4.2 13.7h6.3L8.9 22l9.9-12.6h-6.4L13.4 2Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7.5 8 12l4-7 4 7 5-4.5-1.6 10H4.6L3 7.5Z"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M18 6h2M4 12h2M11 12h9M4 18h6M15 18h5"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="8.5" cy="12" r="2.2"/><circle cx="12.5" cy="18" r="2.2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18h1.5a2 2 0 0 0 1.6-3.2 1.5 1.5 0 0 1 1.2-2.4H18a3 3 0 0 0 3-3c0-5.2-4-9.4-9-9.4Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M8.2 13.2 7 22l5-3 5 3-1.2-8.8"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.8 6.4l-.6 2.1a2.3 2.3 0 0 1-4 1L15.5 16h-7l-1.7 1.5a2.3 2.3 0 0 1-4-1l-.6-2.1A5 5 0 0 1 7 8Z"/><path d="M8 11v4M6 13h4M15.5 12h.01M18 14h.01"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.8M12 17h.01"/></symbol>
+    <symbol id="i-corner" viewBox="0 0 24 24"><path d="M5 5h6M5 5v6M19 19h-6M19 19v-6"/></symbol>
+  </svg>
+
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-noise" aria-hidden="true"></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+  <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+    <!-- Top HUD -->
+    <header class="topbar">
+      <a class="brand" id="brandHome" href="#capture" aria-label="Grind Season — jump to quick capture">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon icon--fill"><use href="#i-bolt"></use></svg>
+        </span>
+        <span class="brand-word">GRIND<span class="brand-slash">//</span>SEASON</span>
+      </a>
+
+      <div class="topbar-meta" aria-label="Season status">
+        <span class="season-chip"><span class="live-dot" aria-hidden="true"></span> SEASON <span id="seasonNumber">01</span> <span class="chip-sep">/</span> LIVE</span>
+        <span class="topbar-clock" id="headerClock">00:00:00</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="hud-btn" id="soundToggle" aria-pressed="true" aria-label="Toggle sound effects" title="Toggle sound effects">
+          <svg class="icon sfx-on"><use href="#i-sound-on"></use></svg>
+          <svg class="icon sfx-off"><use href="#i-sound-off"></use></svg>
+          <span class="hud-btn-label" id="soundLabel">SFX ON</span>
+        </button>
+        <button type="button" class="hud-btn hud-btn--ghost" id="menuBtn" aria-label="Open field manual and settings" title="Field manual &amp; settings">
+          <svg class="icon"><use href="#i-sliders"></use></svg>
+          <span class="hud-btn-label">MENU</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div class="layout">
+        <!-- Left: capture + quest log -->
+        <div class="main-col">
+          <section class="intro" aria-labelledby="pageTitle">
+            <div class="intro-copy">
+              <p class="eyebrow">
+                <span class="slash">//</span> TODAY'S GRIND
+                <span class="eyebrow-date" id="eyebrowDate">SUN · DEC 27</span>
+              </p>
+              <h1 id="pageTitle">TODAY'S <span class="h1-accent">GRIND</span><span class="h1-dot">.</span></h1>
+              <p class="intro-sub">Dump it out of your head. Clear it. Level up. <span class="no-zero">No zero days.</span></p>
+            </div>
+            <div class="date-tile" aria-hidden="true">
+              <span class="date-day" id="dateDay">27</span>
+              <span class="date-meta">
+                <span class="date-weekday" id="dateWeekday">SUNDAY</span>
+                <span class="date-month" id="dateMonth">DEC · 2026</span>
+              </span>
+              <span class="date-tick"></span>
+            </div>
+          </section>
+
+          <!-- Quick capture -->
+          <section class="capture" aria-labelledby="captureLabel">
+            <div class="capture-head">
+              <label class="capture-label" id="captureLabel" for="captureInput"><span class="slash">+</span> QUICK CAPTURE</label>
+              <span class="capture-kbd-hint"><kbd>/</kbd> TO FOCUS <span class="kbd-dot">·</span> <kbd>ENTER</kbd> TO ADD</span>
+            </div>
+
+            <form class="capture-form" id="captureForm" novalidate autocomplete="off">
+              <div class="capture-bar" id="captureBar">
+                <span class="capture-prompt" aria-hidden="true">
+                  <svg class="icon icon--fill"><use href="#i-bolt"></use></svg>
+                </span>
+                <input
+                  id="captureInput"
+                  class="capture-input"
+                  name="quest"
+                  type="text"
+                  maxlength="220"
+                  placeholder="What's the move? Type it and hit Enter…"
+                  aria-label="New quest"
+                  aria-describedby="captureHint"
+                  enterkeyhint="send"
+                  autocomplete="off"
+                  autocapitalize="sentences"
+                  spellcheck="true"
+                  autofocus
+                >
+                <button type="submit" class="add-btn" id="addBtn" aria-label="Add quest">
+                  <svg class="icon"><use href="#i-plus"></use></svg>
+                  <span class="add-label">ADD QUEST</span>
+                  <kbd class="add-kbd" aria-hidden="true">↵</kbd>
+                </button>
+              </div>
+            </form>
+
+            <div class="capture-foot">
+              <div class="capture-hints" id="captureHints">
+                <span class="hints-label">POWER TAGS</span>
+                <button type="button" class="token" data-token="!1 " title="Boss Quest — worth 50 XP"><b>!1</b> Boss <em>+50</em></button>
+                <button type="button" class="token" data-token="!2 " title="Main Quest — worth 30 XP"><b>!2</b> Main <em>+30</em></button>
+                <button type="button" class="token" data-token="!3 " title="Side Quest — worth 15 XP"><b>!3</b> Side <em>+15</em></button>
+                <button type="button" class="token" data-token="#" title="Add a tag"><b>#</b> tag</button>
+                <span class="hints-tip" id="captureHint">Press <kbd>/</kbd> anytime to capture</span>
+              </div>
+
+              <div class="capture-preview" id="capturePreview" hidden>
+                <span class="preview-kicker">NEW QUEST</span>
+                <span class="preview-title" id="previewTitle"></span>
+                <span class="chip chip--priority p-high" id="previewPriority"><svg class="icon"><use href="#i-crown"></use></svg><span id="previewPriorityText">BOSS QUEST</span></span>
+                <span class="preview-tags" id="previewTags"></span>
+                <span class="preview-xp" id="previewXp">+50 XP</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Quest log -->
+          <section class="log" aria-labelledby="logTitle">
+            <div class="log-head">
+              <div class="log-title-wrap">
+                <h2 class="log-title" id="logTitle"><span class="slash">//</span> QUEST LOG</h2>
+                <span class="log-count" id="logCount">0 OPEN</span>
+              </div>
+              <div class="log-controls">
+                <div class="filters" role="group" aria-label="Filter quests">
+                  <button type="button" class="filter is-active" aria-pressed="true" data-filter="open" id="filterOpen">OPEN <span class="filter-count" id="countOpen">0</span></button>
+                  <button type="button" class="filter" aria-pressed="false" data-filter="done" id="filterDone">DONE <span class="filter-count" id="countDone">0</span></button>
+                  <button type="button" class="filter" aria-pressed="false" data-filter="all" id="filterAll">ALL <span class="filter-count" id="countAll">0</span></button>
+                </div>
+                <button type="button" class="clear-btn" id="clearDone" aria-label="Clear completed quests" title="Remove completed quests from the log">
+                  <svg class="icon"><use href="#i-trash"></use></svg>
+                  <span>CLEAR DONE</span>
+                </button>
+              </div>
+            </div>
+
+            <ul class="task-list" id="taskList"></ul>
+            <div id="emptyState"></div>
+          </section>
+        </div>
+
+        <!-- Right: player card + daily quests -->
+        <aside class="side-col" aria-label="Player progress">
+          <section class="panel player-card" aria-labelledby="playerTitle">
+            <div class="panel-head">
+              <span class="panel-label"><span class="slash">//</span> PLAYER CARD</span>
+              <button type="button" class="text-btn" id="openLocker">
+                LOADOUT <svg class="icon"><use href="#i-arrow"></use></svg>
+              </button>
+            </div>
+
+            <div class="player-main">
+              <div class="tier-ring" id="tierRingWrap" role="img" aria-label="Tier 1 progress: 0 percent">
+                <svg viewBox="0 0 124 124" aria-hidden="true">
+                  <circle class="ring-track" cx="62" cy="62" r="52"></circle>
+                  <circle class="ring-track ring-track--inner" cx="62" cy="62" r="43"></circle>
+                  <circle class="ring-fill" id="tierRingFill" cx="62" cy="62" r="52"></circle>
+                </svg>
+                <div class="tier-core">
+                  <span class="tier-cap" id="tierCap">TIER</span>
+                  <span class="tier-num" id="tierNumber">01</span>
+                </div>
+              </div>
+
+              <div class="player-id">
+                <div class="player-tag"><span class="status-dot" aria-hidden="true"></span> PLAYER_01 <span class="tag-sep">/</span> SOLO QUEUE</div>
+                <div class="player-title" id="playerTitle">ROOKIE</div>
+                <div class="xp-copy"><strong id="xpNow">0</strong> <span class="xp-sep">/</span> <span id="xpGoal">150</span> XP <span class="xp-next" id="xpNext">150 TO TIER 02</span></div>
+                <div class="xp-bar" role="progressbar" aria-label="Progress to next tier" aria-valuemin="0" aria-valuemax="150" aria-valuenow="0" id="xpBar">
+                  <div class="xp-bar-fill" id="xpBarFill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="player-stats">
+              <div class="stat" id="streakStat">
+                <span class="stat-label">STREAK</span>
+                <span class="stat-value"><svg class="icon stat-flame" id="streakFlame"><use href="#i-flame"></use></svg><span id="streakCount">0</span><small>DAYS</small></span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">BEST</span>
+                <span class="stat-value"><span id="bestStreak">0</span><small>DAYS</small></span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">CLEARED</span>
+                <span class="stat-value"><span id="totalDone">0</span><small>ALL-TIME</small></span>
+              </div>
+            </div>
+
+            <div class="week">
+              <div class="week-head">
+                <span>THIS WEEK</span>
+                <span class="week-summary" id="weekSummary">0 CLEARS</span>
+              </div>
+              <div class="week-days" id="weekDays"></div>
+            </div>
+          </section>
+
+          <section class="panel quests-card" aria-labelledby="dailyTitle">
+            <div class="panel-head">
+              <span class="panel-label" id="dailyTitle"><span class="slash">//</span> DAILY QUESTS</span>
+              <span class="reset-chip"><svg class="icon"><use href="#i-clock"></use></svg> RESETS IN <strong id="resetTimer">00:00:00</strong></span>
+            </div>
+            <div class="daily-list" id="dailyList"></div>
+            <p class="panel-note">Auto-claimed the second you complete them. Fresh set at midnight.</p>
+          </section>
+        </aside>
+      </div>
+
+      <!-- Season pass -->
+      <section class="panel pass-card" aria-labelledby="passTitle">
+        <div class="pass-head">
+          <div class="pass-heading">
+            <span class="panel-label"><span class="slash">//</span> SEASON PASS</span>
+            <h2 id="passTitle">30 DAYS. 12 TIERS. <span>NO ZERO DAYS.</span></h2>
+          </div>
+          <div class="pass-meta">
+            <span class="pass-xp"><span>SEASON XP</span> <strong id="passXp">0</strong> / <span id="passXpMax">1,650</span></span>
+            <span class="days-left" id="daysLeft">29 DAYS LEFT</span>
+          </div>
+        </div>
+        <div class="pass-track-wrap">
+          <div class="pass-track" id="passTrack" role="list" aria-label="Season pass tiers"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>GRIND SEASON <span class="footer-dim">v1.0</span></span>
+      <span class="footer-mid"><span class="footer-dot"></span> SAVED ON THIS DEVICE <span class="footer-dot"></span> NO ACCOUNT NEEDED</span>
+      <span class="footer-tip"><kbd>/</kbd> CAPTURE <span class="footer-sep">·</span> <kbd>ESC</kbd> CLOSE</span>
+    </footer>
+  </div>
+
+  <!-- Tier-up overlay -->
+  <div class="tier-up" id="tierUpOverlay" role="dialog" aria-modal="true" aria-labelledby="tierUpHeadline" aria-describedby="tierUpSub" hidden>
+    <div class="tier-up-card">
+      <span class="tier-up-kicker" id="tierUpKicker">// TIER UP</span>
+      <div class="tier-up-number" id="tierUpNumber">02</div>
+      <div class="tier-up-line" aria-hidden="true"></div>
+      <h2 id="tierUpHeadline">AFTERBURNER</h2>
+      <p id="tierUpSub">New theme unlocked and equipped.</p>
+      <div class="tier-up-reward" id="tierUpReward"></div>
+      <button type="button" class="solid-btn" id="tierUpClose">KEEP GRINDING <svg class="icon"><use href="#i-arrow"></use></svg></button>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Loadout / locker -->
+  <dialog class="modal locker-modal" id="lockerModal" aria-labelledby="lockerTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <span class="panel-label"><span class="slash">//</span> LOADOUT</span>
+          <h2 id="lockerTitle">FLEX YOUR GRIND.</h2>
+        </div>
+        <button type="button" class="modal-close" data-close aria-label="Close loadout"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <p class="modal-sub">Themes and titles unlock as you climb the Season Pass. Equip whatever you've earned.</p>
+
+      <div class="loadout-group">
+        <h3 class="modal-section-title"><span>TITLES</span><span class="section-count" id="titleCount">1 / 7 UNLOCKED</span></h3>
+        <div class="title-grid" id="titleOptions"></div>
+      </div>
+
+      <div class="loadout-group">
+        <h3 class="modal-section-title"><span>THEMES</span><span class="section-count" id="themeCount">1 / 7 UNLOCKED</span></h3>
+        <div class="theme-grid" id="themeOptions"></div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="modal-foot-note"><svg class="icon"><use href="#i-spark"></use></svg> Every 150 XP climbs one tier.</span>
+        <button type="button" class="solid-btn" data-close>LOCKED IN</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Field manual / settings -->
+  <dialog class="modal menu-modal" id="menuModal" aria-labelledby="menuTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <span class="panel-label"><span class="slash">//</span> FIELD MANUAL</span>
+          <h2 id="menuTitle">HOW TO GRIND.</h2>
+        </div>
+        <button type="button" class="modal-close" data-close aria-label="Close field manual"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <p class="modal-sub">A todo list with battle-pass energy. Capture fast, clear quests, stack XP, keep the streak alive.</p>
+
+      <div class="howto-grid">
+        <article class="howto">
+          <span class="howto-num">01</span>
+          <h3>QUICK CAPTURE</h3>
+          <p>Type it, hit <kbd>Enter</kbd>, keep moving. The box stays focused so you can dump a whole brain-dump in seconds. Press <kbd>/</kbd> anywhere to jump back to it.</p>
+          <p class="howto-tokens"><code>!1</code> Boss <code>!2</code> Main <code>!3</code> Side <code>#tag</code> to tag.</p>
+        </article>
+        <article class="howto">
+          <span class="howto-num">02</span>
+          <h3>STACK XP</h3>
+          <p>Clearing a quest pays out: Boss <strong>+50</strong>, Main <strong>+30</strong>, Side <strong>+15</strong>. Daily quests auto-claim bonus XP on top. Every clear counts once.</p>
+        </article>
+        <article class="howto">
+          <span class="howto-num">03</span>
+          <h3>KEEP THE STREAK</h3>
+          <p>Clear at least one quest each day to keep the flame alive. Miss a full day and the streak resets — but your best streak is saved forever.</p>
+        </article>
+        <article class="howto">
+          <span class="howto-num">04</span>
+          <h3>CLIMB THE PASS</h3>
+          <p>Each tier takes <strong>150 XP</strong>. Hit a tier, unlock a new theme or title, and it's equipped automatically. Mix and match anytime in your Loadout.</p>
+        </article>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div>
+            <strong>Sound effects</strong>
+            <span>Subtle blips for captures, clears and tier-ups.</span>
+          </div>
+          <button type="button" class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="Sound effects"><span></span></button>
+        </div>
+        <div class="setting-row setting-row--danger">
+          <div>
+            <strong>Start a new season</strong>
+            <span>Wipes quests, XP, streak and unlocked loot on this device. No respawn.</span>
+          </div>
+          <button type="button" class="danger-btn" id="resetBtn"><svg class="icon"><use href="#i-undo"></use></svg> RESET SEASON</button>
+        </div>
+      </div>
+
+      <p class="modal-foot-note modal-foot-note--plain">Everything lives in this browser's local storage. No account, no cloud, no excuses.</p>
+    </div>
+  </dialog>
+
+  <!-- Reset confirmation -->
+  <dialog class="modal confirm-modal" id="confirmModal" aria-labelledby="confirmTitle">
+    <div class="modal-inner">
+      <span class="confirm-mark" aria-hidden="true">!</span>
+      <span class="panel-label"><span class="slash">//</span> POINT OF NO RETURN</span>
+      <h2 id="confirmTitle">START A NEW SEASON?</h2>
+      <p>This wipes all quests, XP, your streak, daily progress and unlocked loot, then bumps you to a fresh season. There is no respawn.</p>
+      <div class="confirm-actions">
+        <button type="button" class="outline-btn" data-close>KEEP GRINDING</button>
+        <button type="button" class="danger-solid" id="confirmReset">WIPE &amp; RESTART</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/config.js" defer></script>
+  <script src="js/effects.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/render.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
