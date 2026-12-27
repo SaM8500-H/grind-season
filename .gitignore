@@ -1,0 +1,12 @@
+# Local Firebase tooling output
+.firebase/
+*-debug.log
+firestore-debug.log
+ui-debug.log
+node_modules/
+
+# Never commit credentials or private keys
+.env
+.env.*
+serviceAccount*.json
+*-firebase-adminsdk-*.json

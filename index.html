@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,10 @@
   <link rel="stylesheet" href="css/capture.css">
   <link rel="stylesheet" href="css/side.css">
   <link rel="stylesheet" href="css/overlays.css">
+  <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/rtl.css">
 </head>
 <body>
   <!-- Icon sprite -->
@@ -40,6 +43,12 @@
     <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.8 6.4l-.6 2.1a2.3 2.3 0 0 1-4 1L15.5 16h-7l-1.7 1.5a2.3 2.3 0 0 1-4-1l-.6-2.1A5 5 0 0 1 7 8Z"/><path d="M8 11v4M6 13h4M15.5 12h.01M18 14h.01"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.8M12 17h.01"/></symbol>
     <symbol id="i-corner" viewBox="0 0 24 24"><path d="M5 5h6M5 5v6M19 19h-6M19 19v-6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3Z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M14 8l4 4-4 4M18 12H9"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.1M20 4v7h-7"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
   </svg>
 
   <div class="bg-glow" aria-hidden="true"></div>
@@ -50,30 +59,48 @@
   <div class="app" id="app">
     <!-- Top HUD -->
     <header class="topbar">
-      <a class="brand" id="brandHome" href="#capture" aria-label="Grind Season — jump to quick capture">
+      <a class="brand" id="brandHome" href="#capture" aria-label="Grind Season — jump to quick capture" data-i18n-attr="aria-label:brand.aria">
         <span class="brand-mark" aria-hidden="true">
           <svg class="icon icon--fill"><use href="#i-bolt"></use></svg>
         </span>
-        <span class="brand-word">GRIND<span class="brand-slash">//</span>SEASON</span>
+        <span class="brand-word" dir="ltr">GRIND<span class="brand-slash">//</span>SEASON</span>
       </a>
 
-      <div class="topbar-meta" aria-label="Season status">
-        <span class="season-chip"><span class="live-dot" aria-hidden="true"></span> SEASON <span id="seasonNumber">01</span> <span class="chip-sep">/</span> LIVE</span>
+      <div class="topbar-meta" aria-label="Season status" data-i18n-attr="aria-label:topbar.statusAria">
+        <span class="season-chip"><span class="live-dot" aria-hidden="true"></span> <span data-i18n="topbar.season">SEASON</span> <span id="seasonNumber">01</span> <span class="chip-sep">/</span> <span data-i18n="topbar.live">LIVE</span></span>
         <span class="topbar-clock" id="headerClock">00:00:00</span>
       </div>
 
       <div class="topbar-actions">
-        <button type="button" class="hud-btn" id="soundToggle" aria-pressed="true" aria-label="Toggle sound effects" title="Toggle sound effects">
+        <button type="button" class="account-chip" id="accountBtn" aria-label="Account" title="Account &amp; sync" data-i18n-attr="aria-label:account.buttonTitle;title:account.buttonTitle">
+          <span class="account-avatar" id="accountAvatar" aria-hidden="true">?</span>
+          <span class="account-name" id="accountName" dir="ltr">@player</span>
+        </button>
+        <button type="button" class="hud-btn hud-btn--ghost" id="signOutBtn" aria-label="Sign out" title="Sign out" data-i18n-attr="aria-label:account.signOut;title:account.signOut">
+          <svg class="icon"><use href="#i-logout"></use></svg>
+          <span class="hud-btn-label" data-i18n="account.signOut">SIGN OUT</span>
+        </button>
+        <button type="button" class="hud-btn hud-btn--lang" id="langToggle" aria-label="Switch language to Persian" title="Switch language to Persian">
+          <svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg>
+          <span class="hud-btn-label" id="langToggleLabel">فارسی</span>
+        </button>
+        <button type="button" class="hud-btn" id="soundToggle" aria-pressed="true" aria-label="Toggle sound effects" title="Toggle sound effects" data-i18n-attr="aria-label:sound.toggle;title:sound.toggle">
           <svg class="icon sfx-on"><use href="#i-sound-on"></use></svg>
           <svg class="icon sfx-off"><use href="#i-sound-off"></use></svg>
           <span class="hud-btn-label" id="soundLabel">SFX ON</span>
         </button>
-        <button type="button" class="hud-btn hud-btn--ghost" id="menuBtn" aria-label="Open field manual and settings" title="Field manual &amp; settings">
+        <button type="button" class="hud-btn hud-btn--ghost" id="menuBtn" aria-label="Open field manual and settings" title="Field manual &amp; settings" data-i18n-attr="aria-label:menu.openAria;title:menu.titleAttr">
           <svg class="icon"><use href="#i-sliders"></use></svg>
-          <span class="hud-btn-label">MENU</span>
+          <span class="hud-btn-label" data-i18n="menu.button">MENU</span>
         </button>
       </div>
     </header>
+
+    <div class="sync-banner" id="syncBanner" role="alert" hidden>
+      <span class="sync-banner-icon" aria-hidden="true"><svg class="icon"><use href="#i-flag"></use></svg></span>
+      <span class="sync-banner-text" id="syncBannerText"></span>
+      <button type="button" class="outline-btn sync-banner-retry" id="syncRetryBtn"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="sync.retry">RETRY</span></button>
+    </div>
 
     <main>
       <div class="layout">
@@ -82,11 +109,11 @@
           <section class="intro" aria-labelledby="pageTitle">
             <div class="intro-copy">
               <p class="eyebrow">
-                <span class="slash">//</span> TODAY'S GRIND
+                <span class="slash">//</span> <span data-i18n="intro.eyebrow">TODAY'S GRIND</span>
                 <span class="eyebrow-date" id="eyebrowDate">SUN · DEC 27</span>
               </p>
-              <h1 id="pageTitle">TODAY'S <span class="h1-accent">GRIND</span><span class="h1-dot">.</span></h1>
-              <p class="intro-sub">Dump it out of your head. Clear it. Level up. <span class="no-zero">No zero days.</span></p>
+              <h1 id="pageTitle" data-i18n-html="intro.titleHtml">TODAY'S <span class="h1-accent">GRIND</span><span class="h1-dot">.</span></h1>
+              <p class="intro-sub" data-i18n-html="intro.subHtml">Dump it out of your head. Clear it. Level up. <span class="no-zero">No zero days.</span></p>
             </div>
             <div class="date-tile" aria-hidden="true">
               <span class="date-day" id="dateDay">27</span>
@@ -101,8 +128,8 @@
           <!-- Quick capture -->
           <section class="capture" aria-labelledby="captureLabel">
             <div class="capture-head">
-              <label class="capture-label" id="captureLabel" for="captureInput"><span class="slash">+</span> QUICK CAPTURE</label>
-              <span class="capture-kbd-hint"><kbd>/</kbd> TO FOCUS <span class="kbd-dot">·</span> <kbd>ENTER</kbd> TO ADD</span>
+              <label class="capture-label" id="captureLabel" for="captureInput"><span class="slash">+</span> <span data-i18n="capture.label">QUICK CAPTURE</span></label>
+              <span class="capture-kbd-hint" data-i18n-html="capture.kbdHintHtml"><kbd>/</kbd> TO FOCUS <span class="kbd-dot">·</span> <kbd>ENTER</kbd> TO ADD</span>
             </div>
 
             <form class="capture-form" id="captureForm" novalidate autocomplete="off">
@@ -118,6 +145,7 @@
                   maxlength="220"
                   placeholder="What's the move? Type it and hit Enter…"
                   aria-label="New quest"
+                  data-i18n-attr="aria-label:capture.inputAria"
                   aria-describedby="captureHint"
                   enterkeyhint="send"
                   autocomplete="off"
@@ -125,9 +153,9 @@
                   spellcheck="true"
                   autofocus
                 >
-                <button type="submit" class="add-btn" id="addBtn" aria-label="Add quest">
+                <button type="submit" class="add-btn" id="addBtn" aria-label="Add quest" data-i18n-attr="aria-label:capture.addAria">
                   <svg class="icon"><use href="#i-plus"></use></svg>
-                  <span class="add-label">ADD QUEST</span>
+                  <span class="add-label" data-i18n="capture.add">ADD QUEST</span>
                   <kbd class="add-kbd" aria-hidden="true">↵</kbd>
                 </button>
               </div>
@@ -135,16 +163,16 @@
 
             <div class="capture-foot">
               <div class="capture-hints" id="captureHints">
-                <span class="hints-label">POWER TAGS</span>
-                <button type="button" class="token" data-token="!1 " title="Boss Quest — worth 50 XP"><b>!1</b> Boss <em>+50</em></button>
-                <button type="button" class="token" data-token="!2 " title="Main Quest — worth 30 XP"><b>!2</b> Main <em>+30</em></button>
-                <button type="button" class="token" data-token="!3 " title="Side Quest — worth 15 XP"><b>!3</b> Side <em>+15</em></button>
-                <button type="button" class="token" data-token="#" title="Add a tag"><b>#</b> tag</button>
-                <span class="hints-tip" id="captureHint">Press <kbd>/</kbd> anytime to capture</span>
+                <span class="hints-label" data-i18n="capture.hintsLabel">POWER TAGS</span>
+                <button type="button" class="token" data-token="!1 " title="Boss Quest — worth 50 XP" data-i18n-attr="title:capture.tokenBossTitle" data-i18n-html="capture.tokenBossHtml"><b>!1</b> Boss <em>+50</em></button>
+                <button type="button" class="token" data-token="!2 " title="Main Quest — worth 30 XP" data-i18n-attr="title:capture.tokenMainTitle" data-i18n-html="capture.tokenMainHtml"><b>!2</b> Main <em>+30</em></button>
+                <button type="button" class="token" data-token="!3 " title="Side Quest — worth 15 XP" data-i18n-attr="title:capture.tokenSideTitle" data-i18n-html="capture.tokenSideHtml"><b>!3</b> Side <em>+15</em></button>
+                <button type="button" class="token" data-token="#" title="Add a tag" data-i18n-attr="title:capture.tokenTagTitle" data-i18n-html="capture.tokenTagHtml"><b>#</b> tag</button>
+                <span class="hints-tip" id="captureHint" data-i18n-html="capture.hintHtml">Press <kbd>/</kbd> anytime to capture</span>
               </div>
 
               <div class="capture-preview" id="capturePreview" hidden>
-                <span class="preview-kicker">NEW QUEST</span>
+                <span class="preview-kicker" data-i18n="capture.previewKicker">NEW QUEST</span>
                 <span class="preview-title" id="previewTitle"></span>
                 <span class="chip chip--priority p-high" id="previewPriority"><svg class="icon"><use href="#i-crown"></use></svg><span id="previewPriorityText">BOSS QUEST</span></span>
                 <span class="preview-tags" id="previewTags"></span>
@@ -157,18 +185,18 @@
           <section class="log" aria-labelledby="logTitle">
             <div class="log-head">
               <div class="log-title-wrap">
-                <h2 class="log-title" id="logTitle"><span class="slash">//</span> QUEST LOG</h2>
+                <h2 class="log-title" id="logTitle"><span class="slash">//</span> <span data-i18n="log.title">QUEST LOG</span></h2>
                 <span class="log-count" id="logCount">0 OPEN</span>
               </div>
               <div class="log-controls">
-                <div class="filters" role="group" aria-label="Filter quests">
-                  <button type="button" class="filter is-active" aria-pressed="true" data-filter="open" id="filterOpen">OPEN <span class="filter-count" id="countOpen">0</span></button>
-                  <button type="button" class="filter" aria-pressed="false" data-filter="done" id="filterDone">DONE <span class="filter-count" id="countDone">0</span></button>
-                  <button type="button" class="filter" aria-pressed="false" data-filter="all" id="filterAll">ALL <span class="filter-count" id="countAll">0</span></button>
+                <div class="filters" role="group" aria-label="Filter quests" data-i18n-attr="aria-label:log.filtersAria">
+                  <button type="button" class="filter is-active" aria-pressed="true" data-filter="open" id="filterOpen"><span data-i18n="log.filter.open">OPEN</span> <span class="filter-count" id="countOpen">0</span></button>
+                  <button type="button" class="filter" aria-pressed="false" data-filter="done" id="filterDone"><span data-i18n="log.filter.done">DONE</span> <span class="filter-count" id="countDone">0</span></button>
+                  <button type="button" class="filter" aria-pressed="false" data-filter="all" id="filterAll"><span data-i18n="log.filter.all">ALL</span> <span class="filter-count" id="countAll">0</span></button>
                 </div>
-                <button type="button" class="clear-btn" id="clearDone" aria-label="Clear completed quests" title="Remove completed quests from the log">
+                <button type="button" class="clear-btn" id="clearDone" aria-label="Clear completed quests" title="Remove completed quests from the log" data-i18n-attr="aria-label:log.clearAria;title:log.clearTitle">
                   <svg class="icon"><use href="#i-trash"></use></svg>
-                  <span>CLEAR DONE</span>
+                  <span data-i18n="log.clear">CLEAR DONE</span>
                 </button>
               </div>
             </div>
@@ -179,17 +207,17 @@
         </div>
 
         <!-- Right: player card + daily quests -->
-        <aside class="side-col" aria-label="Player progress">
+        <aside class="side-col" aria-label="Player progress" data-i18n-attr="aria-label:side.aria">
           <section class="panel player-card" aria-labelledby="playerTitle">
             <div class="panel-head">
-              <span class="panel-label"><span class="slash">//</span> PLAYER CARD</span>
+              <span class="panel-label"><span class="slash">//</span> <span data-i18n="player.label">PLAYER CARD</span></span>
               <button type="button" class="text-btn" id="openLocker">
-                LOADOUT <svg class="icon"><use href="#i-arrow"></use></svg>
+                <span data-i18n="player.loadout">LOADOUT</span> <svg class="icon flip-rtl"><use href="#i-arrow"></use></svg>
               </button>
             </div>
 
             <div class="player-main">
-              <div class="tier-ring" id="tierRingWrap" role="img" aria-label="Tier 1 progress: 0 percent">
+              <div class="tier-ring" id="tierRingWrap" role="img" aria-label="Tier 1 progress">
                 <svg viewBox="0 0 124 124" aria-hidden="true">
                   <circle class="ring-track" cx="62" cy="62" r="52"></circle>
                   <circle class="ring-track ring-track--inner" cx="62" cy="62" r="43"></circle>
@@ -202,10 +230,10 @@
               </div>
 
               <div class="player-id">
-                <div class="player-tag"><span class="status-dot" aria-hidden="true"></span> PLAYER_01 <span class="tag-sep">/</span> SOLO QUEUE</div>
+                <div class="player-tag"><span class="status-dot" aria-hidden="true"></span> <span id="playerHandle" dir="ltr">@player</span> <span class="tag-sep">/</span> <span data-i18n="player.queue">SOLO QUEUE</span></div>
                 <div class="player-title" id="playerTitle">ROOKIE</div>
                 <div class="xp-copy"><strong id="xpNow">0</strong> <span class="xp-sep">/</span> <span id="xpGoal">150</span> XP <span class="xp-next" id="xpNext">150 TO TIER 02</span></div>
-                <div class="xp-bar" role="progressbar" aria-label="Progress to next tier" aria-valuemin="0" aria-valuemax="150" aria-valuenow="0" id="xpBar">
+                <div class="xp-bar" role="progressbar" aria-label="Progress to next tier" data-i18n-attr="aria-label:player.xpBarAria" aria-valuemin="0" aria-valuemax="150" aria-valuenow="0" id="xpBar">
                   <div class="xp-bar-fill" id="xpBarFill"></div>
                 </div>
               </div>
@@ -213,22 +241,22 @@
 
             <div class="player-stats">
               <div class="stat" id="streakStat">
-                <span class="stat-label">STREAK</span>
-                <span class="stat-value"><svg class="icon stat-flame" id="streakFlame"><use href="#i-flame"></use></svg><span id="streakCount">0</span><small>DAYS</small></span>
+                <span class="stat-label" data-i18n="player.streak">STREAK</span>
+                <span class="stat-value"><svg class="icon stat-flame" id="streakFlame"><use href="#i-flame"></use></svg><span id="streakCount">0</span><small data-i18n="player.days">DAYS</small></span>
               </div>
               <div class="stat">
-                <span class="stat-label">BEST</span>
-                <span class="stat-value"><span id="bestStreak">0</span><small>DAYS</small></span>
+                <span class="stat-label" data-i18n="player.best">BEST</span>
+                <span class="stat-value"><span id="bestStreak">0</span><small data-i18n="player.days">DAYS</small></span>
               </div>
               <div class="stat">
-                <span class="stat-label">CLEARED</span>
-                <span class="stat-value"><span id="totalDone">0</span><small>ALL-TIME</small></span>
+                <span class="stat-label" data-i18n="player.cleared">CLEARED</span>
+                <span class="stat-value"><span id="totalDone">0</span><small data-i18n="player.allTime">ALL-TIME</small></span>
               </div>
             </div>
 
             <div class="week">
               <div class="week-head">
-                <span>THIS WEEK</span>
+                <span data-i18n="player.week">THIS WEEK</span>
                 <span class="week-summary" id="weekSummary">0 CLEARS</span>
               </div>
               <div class="week-days" id="weekDays"></div>
@@ -237,11 +265,11 @@
 
           <section class="panel quests-card" aria-labelledby="dailyTitle">
             <div class="panel-head">
-              <span class="panel-label" id="dailyTitle"><span class="slash">//</span> DAILY QUESTS</span>
-              <span class="reset-chip"><svg class="icon"><use href="#i-clock"></use></svg> RESETS IN <strong id="resetTimer">00:00:00</strong></span>
+              <span class="panel-label" id="dailyTitle"><span class="slash">//</span> <span data-i18n="daily.label">DAILY QUESTS</span></span>
+              <span class="reset-chip"><svg class="icon"><use href="#i-clock"></use></svg> <span data-i18n="daily.resetsIn">RESETS IN</span> <strong id="resetTimer">00:00:00</strong></span>
             </div>
             <div class="daily-list" id="dailyList"></div>
-            <p class="panel-note">Auto-claimed the second you complete them. Fresh set at midnight.</p>
+            <p class="panel-note" data-i18n="daily.note">Auto-claimed the second you complete them. Fresh set at midnight.</p>
           </section>
         </aside>
       </div>
@@ -250,25 +278,120 @@
       <section class="panel pass-card" aria-labelledby="passTitle">
         <div class="pass-head">
           <div class="pass-heading">
-            <span class="panel-label"><span class="slash">//</span> SEASON PASS</span>
-            <h2 id="passTitle">30 DAYS. 12 TIERS. <span>NO ZERO DAYS.</span></h2>
+            <span class="panel-label"><span class="slash">//</span> <span data-i18n="pass.label">SEASON PASS</span></span>
+            <h2 id="passTitle" data-i18n-html="pass.titleHtml">30 DAYS. 12 TIERS. <span>NO ZERO DAYS.</span></h2>
           </div>
           <div class="pass-meta">
-            <span class="pass-xp"><span>SEASON XP</span> <strong id="passXp">0</strong> / <span id="passXpMax">1,650</span></span>
+            <span class="pass-xp"><span data-i18n="pass.xpLabel">SEASON XP</span> <strong id="passXp">0</strong> / <span id="passXpMax">1,650</span></span>
             <span class="days-left" id="daysLeft">29 DAYS LEFT</span>
           </div>
         </div>
         <div class="pass-track-wrap">
-          <div class="pass-track" id="passTrack" role="list" aria-label="Season pass tiers"></div>
+          <div class="pass-track" id="passTrack" role="list" aria-label="Season pass tiers" data-i18n-attr="aria-label:pass.trackAria"></div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <span>GRIND SEASON <span class="footer-dim">v1.0</span></span>
-      <span class="footer-mid"><span class="footer-dot"></span> SAVED ON THIS DEVICE <span class="footer-dot"></span> NO ACCOUNT NEEDED</span>
-      <span class="footer-tip"><kbd>/</kbd> CAPTURE <span class="footer-sep">·</span> <kbd>ESC</kbd> CLOSE</span>
+      <span>GRIND SEASON <span class="footer-dim">v2.0</span></span>
+      <span class="footer-mid" data-i18n-html="footer.midHtml"><span class="footer-dot"></span> SAVED TO YOUR ACCOUNT <span class="footer-dot"></span> SYNCED ACROSS DEVICES</span>
+      <span class="footer-tip" data-i18n-html="footer.tipHtml"><kbd>/</kbd> CAPTURE <span class="footer-sep">·</span> <kbd>ESC</kbd> CLOSE</span>
     </footer>
+  </div>
+
+  <!-- Auth gate (shown while signed out, loading, or recovering from an error) -->
+  <div class="auth-gate" id="authGate" hidden>
+    <div class="auth-shell">
+      <section class="auth-hero" aria-labelledby="authHeroTitle">
+        <div class="auth-brand-row">
+          <span class="brand auth-brand" dir="ltr">
+            <span class="brand-mark" aria-hidden="true"><svg class="icon icon--fill"><use href="#i-bolt"></use></svg></span>
+            <span class="brand-word">GRIND<span class="brand-slash">//</span>SEASON</span>
+          </span>
+          <div class="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+            <button type="button" class="lang-pill" data-set-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-pill" data-set-lang="fa" aria-pressed="false">فارسی</button>
+          </div>
+        </div>
+
+        <p class="eyebrow"><span class="slash">//</span> <span data-i18n="auth.hero.eyebrow">YOUR ACCOUNT</span></p>
+        <h1 id="authHeroTitle" data-i18n-html="auth.hero.titleHtml">YOUR ACCOUNT.<br>YOUR <span class="h1-accent">GRIND</span><span class="h1-dot">.</span></h1>
+        <p class="auth-hero-sub" data-i18n="auth.hero.sub">Sign in with your email. We send a one-time link — no password — and your quests, XP, streak and rewards sync to your private cloud board.</p>
+
+        <ul class="auth-points">
+          <li><span class="auth-point-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span><span data-i18n="auth.hero.point1">Email-link sign-in: no password, no phone number, no codes to type.</span></li>
+          <li><span class="auth-point-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span><span data-i18n="auth.hero.point2">Every account has its own private board — only you can read or write it.</span></li>
+          <li><span class="auth-point-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span><span data-i18n="auth.hero.point3">Your progress follows you across devices when you open the link.</span></li>
+        </ul>
+
+        <p class="auth-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> <span data-i18n="auth.hero.note">Secured by Firebase Authentication and Cloud Firestore. Your board is stored in your account, not in this browser.</span></p>
+      </section>
+
+      <section class="auth-card" aria-label="Email sign-in" data-i18n-attr="aria-label:auth.cardAria">
+        <div class="auth-step auth-loading" id="authLoadingStep" role="status" aria-live="polite" hidden>
+          <span class="auth-spinner" aria-hidden="true"><svg class="icon"><use href="#i-bolt"></use></svg></span>
+          <h2 class="auth-form-title" id="authLoadingTitle">Checking your session…</h2>
+          <p class="auth-form-sub" id="authLoadingText">One moment.</p>
+        </div>
+
+        <form class="auth-form" id="emailForm" novalidate autocomplete="on" hidden>
+          <span class="auth-card-kicker"><span class="slash">//</span> <span data-i18n="auth.email.kicker">EMAIL SIGN-IN</span></span>
+          <h2 class="auth-form-title" data-i18n="auth.email.title">Sign in to your grind</h2>
+          <p class="auth-form-sub" data-i18n="auth.email.sub">Enter your email and we'll send you a one-time sign-in link. No password, no phone number.</p>
+
+          <div class="auth-field">
+            <label for="emailInput" data-i18n="auth.field.email">Email</label>
+            <input id="emailInput" name="email" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" data-i18n-attr="placeholder:auth.field.emailPlaceholder" aria-describedby="emailHint emailError">
+            <span class="auth-hint" id="emailHint" data-i18n="auth.email.hint">New here or returning? Same door — the link signs you in and creates your account if needed.</span>
+          </div>
+
+          <p class="auth-error" id="emailError" role="alert" hidden></p>
+          <button type="submit" class="solid-btn auth-submit" id="emailSubmit" data-i18n="auth.email.submit">EMAIL ME A SIGN-IN LINK</button>
+        </form>
+
+        <div class="auth-step auth-sent" id="sentStep" role="status" aria-live="polite" tabindex="-1" hidden>
+          <span class="auth-step-icon" aria-hidden="true"><svg class="icon"><use href="#i-mail"></use></svg></span>
+          <h2 class="auth-form-title" data-i18n="auth.sent.title">Check your inbox</h2>
+          <p class="auth-form-sub" id="sentText"></p>
+          <ul class="auth-sent-tips">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span data-i18n="auth.sent.tip1">The link works once and expires after a while. Check spam if you don't see it.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><span data-i18n="auth.sent.tip2">Opened it on another device or browser? We'll ask you to confirm the email there.</span></li>
+          </ul>
+          <p class="auth-error" id="sentError" role="alert" hidden></p>
+          <button type="button" class="outline-btn auth-resend-btn" id="resendBtn">RESEND LINK</button>
+          <button type="button" class="auth-back auth-change-btn" id="changeEmailBtn" data-i18n="auth.sent.change">USE A DIFFERENT EMAIL</button>
+        </div>
+
+        <form class="auth-form" id="confirmForm" novalidate autocomplete="on" hidden>
+          <span class="auth-step-icon" aria-hidden="true"><svg class="icon"><use href="#i-lock"></use></svg></span>
+          <h2 class="auth-form-title" data-i18n="auth.confirm.title">Confirm your email</h2>
+          <p class="auth-form-sub" data-i18n="auth.confirm.sub">This sign-in link was opened on a different device or browser. Enter the email address that received the link to finish signing in.</p>
+
+          <div class="auth-field">
+            <label for="confirmEmail" data-i18n="auth.field.email">Email</label>
+            <input id="confirmEmail" name="email" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" data-i18n-attr="placeholder:auth.field.emailPlaceholder" aria-describedby="confirmError">
+            <span class="auth-hint" data-i18n="auth.confirm.hint">Use the exact address the link was sent to.</span>
+          </div>
+
+          <p class="auth-error" id="confirmError" role="alert" hidden></p>
+          <button type="submit" class="solid-btn auth-submit" id="confirmSubmit" data-i18n="auth.confirm.submit">FINISH SIGN-IN</button>
+          <button type="button" class="auth-back auth-change-btn" id="confirmCancel" data-i18n="auth.confirm.cancel">CANCEL SIGN-IN</button>
+        </form>
+
+        <div class="auth-step auth-gate-error" id="gateErrorStep" role="alert" tabindex="-1" hidden>
+          <span class="auth-step-icon auth-step-icon--error" aria-hidden="true"><svg class="icon"><use href="#i-flag"></use></svg></span>
+          <h2 class="auth-form-title" id="gateErrorTitle"></h2>
+          <p class="auth-form-sub" id="gateErrorText"></p>
+          <div class="auth-error-actions">
+            <button type="button" class="solid-btn" id="gateRetryBtn" data-i18n="auth.error.retry">TRY AGAIN</button>
+            <button type="button" class="outline-btn" id="gateSignOutBtn" data-i18n="account.signOut">SIGN OUT</button>
+            <button type="button" class="auth-back auth-change-btn" id="gateBackBtn" data-i18n="auth.confirm.cancel">CANCEL SIGN-IN</button>
+          </div>
+        </div>
+
+        <p class="auth-footer-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> <span data-i18n="auth.footer">Your board is private to your account and syncs across devices. We never ask for a password.</span></p>
+      </section>
+    </div>
   </div>
 
   <!-- Tier-up overlay -->
@@ -280,7 +403,7 @@
       <h2 id="tierUpHeadline">AFTERBURNER</h2>
       <p id="tierUpSub">New theme unlocked and equipped.</p>
       <div class="tier-up-reward" id="tierUpReward"></div>
-      <button type="button" class="solid-btn" id="tierUpClose">KEEP GRINDING <svg class="icon"><use href="#i-arrow"></use></svg></button>
+      <button type="button" class="solid-btn" id="tierUpClose"><span data-i18n="tierUp.close">KEEP GRINDING</span> <svg class="icon flip-rtl"><use href="#i-arrow"></use></svg></button>
     </div>
   </div>
 
@@ -291,26 +414,26 @@
     <div class="modal-inner">
       <div class="modal-head">
         <div>
-          <span class="panel-label"><span class="slash">//</span> LOADOUT</span>
-          <h2 id="lockerTitle">FLEX YOUR GRIND.</h2>
+          <span class="panel-label"><span class="slash">//</span> <span data-i18n="locker.label">LOADOUT</span></span>
+          <h2 id="lockerTitle" data-i18n="locker.title">FLEX YOUR GRIND.</h2>
         </div>
-        <button type="button" class="modal-close" data-close aria-label="Close loadout"><svg class="icon"><use href="#i-x"></use></svg></button>
+        <button type="button" class="modal-close" data-close aria-label="Close loadout" data-i18n-attr="aria-label:locker.closeAria"><svg class="icon"><use href="#i-x"></use></svg></button>
       </div>
-      <p class="modal-sub">Themes and titles unlock as you climb the Season Pass. Equip whatever you've earned.</p>
+      <p class="modal-sub" data-i18n="locker.sub">Themes and titles unlock as you climb the Season Pass. Equip whatever you've earned.</p>
 
       <div class="loadout-group">
-        <h3 class="modal-section-title"><span>TITLES</span><span class="section-count" id="titleCount">1 / 7 UNLOCKED</span></h3>
+        <h3 class="modal-section-title"><span data-i18n="locker.titles">TITLES</span><span class="section-count" id="titleCount">1 / 7 UNLOCKED</span></h3>
         <div class="title-grid" id="titleOptions"></div>
       </div>
 
       <div class="loadout-group">
-        <h3 class="modal-section-title"><span>THEMES</span><span class="section-count" id="themeCount">1 / 7 UNLOCKED</span></h3>
+        <h3 class="modal-section-title"><span data-i18n="locker.themes">THEMES</span><span class="section-count" id="themeCount">1 / 8 UNLOCKED</span></h3>
         <div class="theme-grid" id="themeOptions"></div>
       </div>
 
       <div class="modal-foot">
-        <span class="modal-foot-note"><svg class="icon"><use href="#i-spark"></use></svg> Every 150 XP climbs one tier.</span>
-        <button type="button" class="solid-btn" data-close>LOCKED IN</button>
+        <span class="modal-foot-note"><svg class="icon"><use href="#i-spark"></use></svg> <span data-i18n="locker.note">Every 150 XP climbs one tier.</span></span>
+        <button type="button" class="solid-btn" data-close data-i18n="locker.done">LOCKED IN</button>
       </div>
     </div>
   </dialog>
@@ -320,55 +443,122 @@
     <div class="modal-inner">
       <div class="modal-head">
         <div>
-          <span class="panel-label"><span class="slash">//</span> FIELD MANUAL</span>
-          <h2 id="menuTitle">HOW TO GRIND.</h2>
+          <span class="panel-label"><span class="slash">//</span> <span data-i18n="manual.label">FIELD MANUAL</span></span>
+          <h2 id="menuTitle" data-i18n="manual.title">HOW TO GRIND.</h2>
         </div>
-        <button type="button" class="modal-close" data-close aria-label="Close field manual"><svg class="icon"><use href="#i-x"></use></svg></button>
+        <button type="button" class="modal-close" data-close aria-label="Close field manual" data-i18n-attr="aria-label:manual.closeAria"><svg class="icon"><use href="#i-x"></use></svg></button>
       </div>
-      <p class="modal-sub">A todo list with battle-pass energy. Capture fast, clear quests, stack XP, keep the streak alive.</p>
+      <p class="modal-sub" data-i18n="manual.sub">A todo list with battle-pass energy. Capture fast, clear quests, stack XP, keep the streak alive.</p>
 
       <div class="howto-grid">
         <article class="howto">
-          <span class="howto-num">01</span>
-          <h3>QUICK CAPTURE</h3>
-          <p>Type it, hit <kbd>Enter</kbd>, keep moving. The box stays focused so you can dump a whole brain-dump in seconds. Press <kbd>/</kbd> anywhere to jump back to it.</p>
-          <p class="howto-tokens"><code>!1</code> Boss <code>!2</code> Main <code>!3</code> Side <code>#tag</code> to tag.</p>
+          <span class="howto-num" aria-hidden="true">01</span>
+          <h3 data-i18n="howto.1.title">QUICK CAPTURE</h3>
+          <p data-i18n-html="howto.1.bodyHtml">Type it, hit <kbd>Enter</kbd>, keep moving. The box stays focused so you can dump a whole brain-dump in seconds. Press <kbd>/</kbd> anywhere to jump back to it.</p>
+          <p class="howto-tokens" data-i18n-html="howto.1.tokensHtml"><code>!1</code> Boss <code>!2</code> Main <code>!3</code> Side <code>#tag</code> to tag.</p>
         </article>
         <article class="howto">
-          <span class="howto-num">02</span>
-          <h3>STACK XP</h3>
-          <p>Clearing a quest pays out: Boss <strong>+50</strong>, Main <strong>+30</strong>, Side <strong>+15</strong>. Daily quests auto-claim bonus XP on top. Every clear counts once.</p>
+          <span class="howto-num" aria-hidden="true">02</span>
+          <h3 data-i18n="howto.2.title">STACK XP</h3>
+          <p data-i18n-html="howto.2.bodyHtml">Clearing a quest pays out: Boss <strong>+50</strong>, Main <strong>+30</strong>, Side <strong>+15</strong>. Daily quests auto-claim bonus XP on top. Every clear counts once.</p>
         </article>
         <article class="howto">
-          <span class="howto-num">03</span>
-          <h3>KEEP THE STREAK</h3>
-          <p>Clear at least one quest each day to keep the flame alive. Miss a full day and the streak resets — but your best streak is saved forever.</p>
+          <span class="howto-num" aria-hidden="true">03</span>
+          <h3 data-i18n="howto.3.title">KEEP THE STREAK</h3>
+          <p data-i18n-html="howto.3.bodyHtml">Clear at least one quest each day to keep the flame alive. Miss a full day and the streak resets — but your best streak is saved forever.</p>
         </article>
         <article class="howto">
-          <span class="howto-num">04</span>
-          <h3>CLIMB THE PASS</h3>
-          <p>Each tier takes <strong>150 XP</strong>. Hit a tier, unlock a new theme or title, and it's equipped automatically. Mix and match anytime in your Loadout.</p>
+          <span class="howto-num" aria-hidden="true">04</span>
+          <h3 data-i18n="howto.4.title">CLIMB THE PASS</h3>
+          <p data-i18n-html="howto.4.bodyHtml">Each tier takes <strong>150 XP</strong>. Hit a tier, unlock a new theme or title, and it's equipped automatically. Mix and match anytime in your Loadout.</p>
         </article>
       </div>
 
       <div class="settings-list">
         <div class="setting-row">
           <div>
-            <strong>Sound effects</strong>
-            <span>Subtle blips for captures, clears and tier-ups.</span>
+            <strong data-i18n="settings.sound.title">Sound effects</strong>
+            <span data-i18n="settings.sound.desc">Subtle blips for captures, clears and tier-ups.</span>
           </div>
-          <button type="button" class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="Sound effects"><span></span></button>
+          <button type="button" class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="Sound effects" data-i18n-attr="aria-label:settings.sound.title"><span></span></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="settings.language.title">Language</strong>
+            <span data-i18n="settings.language.desc">Switch the whole interface between English and Persian.</span>
+          </div>
+          <div class="lang-switch lang-switch--menu" role="group" aria-label="Interface language" data-i18n-attr="aria-label:settings.language.aria">
+            <button type="button" class="lang-pill" data-set-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-pill" data-set-lang="fa" aria-pressed="false">فارسی</button>
+          </div>
         </div>
         <div class="setting-row setting-row--danger">
           <div>
-            <strong>Start a new season</strong>
-            <span>Wipes quests, XP, streak and unlocked loot on this device. No respawn.</span>
+            <strong data-i18n="settings.reset.title">Start a new season</strong>
+            <span data-i18n="settings.reset.desc">Wipes quests, XP, streak and unlocked loot on this account. No respawn.</span>
           </div>
-          <button type="button" class="danger-btn" id="resetBtn"><svg class="icon"><use href="#i-undo"></use></svg> RESET SEASON</button>
+          <button type="button" class="danger-btn" id="resetBtn"><svg class="icon"><use href="#i-undo"></use></svg> <span data-i18n="settings.reset.btn">RESET SEASON</span></button>
         </div>
       </div>
 
-      <p class="modal-foot-note modal-foot-note--plain">Everything lives in this browser's local storage. No account, no cloud, no excuses.</p>
+      <p class="modal-foot-note modal-foot-note--plain" data-i18n="manual.footNote">Your quests, XP, streak and loadout sync to your private account through Firebase. Sign in with the same email on any device to pick up where you left off.</p>
+    </div>
+  </dialog>
+
+  <!-- Account dialog -->
+  <dialog class="modal account-modal" id="accountModal" aria-labelledby="accountModalTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <span class="panel-label"><span class="slash">//</span> <span data-i18n="accountModal.label">ACCOUNT</span></span>
+          <h2 id="accountModalTitle" data-i18n="accountModal.title">YOUR ACCOUNT.</h2>
+        </div>
+        <button type="button" class="modal-close" id="accountCloseBtn" data-close aria-label="Close account" data-i18n-attr="aria-label:accountModal.closeAria"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+
+      <div class="account-card">
+        <span class="account-avatar account-avatar--lg" id="accountAvatarLg" aria-hidden="true">?</span>
+        <div class="account-details">
+          <strong id="accountUsername" dir="ltr">@player</strong>
+          <span id="accountEmail" dir="ltr"></span>
+          <span class="account-since" id="accountSince"></span>
+        </div>
+      </div>
+
+      <p class="modal-sub account-note" data-i18n="accountModal.note">You're signed in with a one-time email link. Your quests, XP, streak and loadout sync to this account through Firebase, so the same email brings them back on any device.</p>
+
+      <div class="account-actions">
+        <button type="button" class="outline-btn" id="accountLogoutBtn"><svg class="icon"><use href="#i-logout"></use></svg> <span data-i18n="accountModal.logout">SIGN OUT</span></button>
+      </div>
+
+      <div class="account-foot">
+        <button type="button" class="solid-btn" data-close data-i18n="accountModal.done">DONE</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Optional one-time import of the old local-only board -->
+  <dialog class="modal import-modal" id="importModal" aria-labelledby="importTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <span class="panel-label"><span class="slash">//</span> <span data-i18n="legacy.label">LOCAL BOARD FOUND</span></span>
+          <h2 id="importTitle" data-i18n="legacy.title">BRING YOUR OLD GRIND?</h2>
+        </div>
+        <button type="button" class="modal-close" data-close aria-label="Close import offer" data-i18n-attr="aria-label:legacy.closeAria"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <p class="modal-sub" data-i18n="legacy.sub">This device still has a board from the local-only version of Grind Season. It isn't uploaded automatically — import it into this signed-in account if it's yours.</p>
+      <div class="import-card">
+        <span class="import-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-undo"></use></svg></span>
+        <div class="import-card-body">
+          <strong id="importSummary"></strong>
+          <span data-i18n="legacy.note">Imports quests, XP, streak, dailies and loadout. Your cloud board stays untouched until you confirm.</span>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="outline-btn" data-close data-i18n="legacy.skip">NOT NOW</button>
+        <button type="button" class="solid-btn" id="importConfirmBtn"><svg class="icon"><use href="#i-upload"></use></svg><span data-i18n="legacy.import">IMPORT TO THIS ACCOUNT</span></button>
+      </div>
     </div>
   </dialog>
 
@@ -376,18 +566,22 @@
   <dialog class="modal confirm-modal" id="confirmModal" aria-labelledby="confirmTitle">
     <div class="modal-inner">
       <span class="confirm-mark" aria-hidden="true">!</span>
-      <span class="panel-label"><span class="slash">//</span> POINT OF NO RETURN</span>
-      <h2 id="confirmTitle">START A NEW SEASON?</h2>
-      <p>This wipes all quests, XP, your streak, daily progress and unlocked loot, then bumps you to a fresh season. There is no respawn.</p>
+      <span class="panel-label"><span class="slash">//</span> <span data-i18n="confirm.label">POINT OF NO RETURN</span></span>
+      <h2 id="confirmTitle" data-i18n="confirm.title">START A NEW SEASON?</h2>
+      <p data-i18n="confirm.body">This wipes all quests, XP, your streak, daily progress and unlocked loot, then bumps you to a fresh season. There is no respawn.</p>
       <div class="confirm-actions">
-        <button type="button" class="outline-btn" data-close>KEEP GRINDING</button>
-        <button type="button" class="danger-solid" id="confirmReset">WIPE &amp; RESTART</button>
+        <button type="button" class="outline-btn" data-close data-i18n="confirm.cancel">KEEP GRINDING</button>
+        <button type="button" class="danger-solid" id="confirmReset" data-i18n="confirm.wipe">WIPE &amp; RESTART</button>
       </div>
     </div>
   </dialog>
 
   <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/i18n.js" defer></script>
   <script src="js/config.js" defer></script>
+  <script src="js/firebase-config.js" defer></script>
+  <script src="js/cloud.js" defer></script>
+  <script src="js/sync.js" defer></script>
   <script src="js/effects.js" defer></script>
   <script src="js/store.js" defer></script>
   <script src="js/render.js" defer></script>

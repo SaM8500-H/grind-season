@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// ============================================================================
+// GRIND SEASON — Cloud Firestore security rules
+// ----------------------------------------------------------------------------
+// Owner-only access. Every signed-in user can read and write their own
+// profile/progress document and their own quests, and nothing else. Signed-out
+// requests are rejected. Anything not matched below is denied by default.
+//
+// Publish this file in Firebase Console → Firestore Database → Rules, or with
+// the CLI:  firebase deploy --only firestore:rules --project <your-project-id>
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // users/{userId}              → season number, XP, streak, dailies, settings
+    // users/{userId}/todos/{id}   → one document per quest
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /todos/{todoId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Explicit catch-all: nothing outside a user's own tree is readable or
+    // writable by any client (including unauthenticated requests).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,339 @@
+/* ==========================================================================
+   GRIND SEASON — RTL + Persian typography
+   --------------------------------------------------------------------------
+   Physical properties in the base sheets are mirrored here with [dir="rtl"]
+   overrides. Persian never gets letter-spacing (it breaks glyph joining).
+   ========================================================================== */
+
+html[lang="fa"] {
+  --font-display: 'Lalezar', 'Vazirmatn', Tahoma, sans-serif;
+  --font-body: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+  --font-mono: 'Vazirmatn', 'JetBrains Mono', Tahoma, ui-monospace, monospace;
+}
+
+html[lang="fa"] * {
+  letter-spacing: 0 !important;
+}
+
+/* The wordmark is Latin and stays in Anton. */
+html[lang="fa"] .brand-word {
+  font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  letter-spacing: 0.045em !important;
+}
+
+/* Persian glyphs need taller line boxes than the all-caps Latin display face. */
+html[lang="fa"] .intro h1 {
+  line-height: 1.14;
+}
+
+html[lang="fa"] .player-title {
+  line-height: 1.28;
+}
+
+html[lang="fa"] .pass-heading h2 {
+  line-height: 1.42;
+}
+
+html[lang="fa"] .empty h3 {
+  line-height: 1.32;
+}
+
+html[lang="fa"] .modal-head h2,
+html[lang="fa"] .confirm-modal h2,
+html[lang="fa"] .tier-up-card h2,
+html[lang="fa"] .auth-form-title {
+  line-height: 1.32;
+}
+
+html[lang="fa"] .auth-hero h1 {
+  line-height: 1.24;
+}
+
+html[lang="fa"] .account-details strong {
+  line-height: 1.4;
+}
+
+html[lang="fa"] .account-delete h3 {
+  line-height: 1.38;
+}
+
+html[lang="fa"] .option-name {
+  line-height: 1.45;
+}
+
+html[lang="fa"] .howto h3 {
+  line-height: 1.4;
+}
+
+html[lang="fa"] .howto p,
+html[lang="fa"] .auth-points li,
+html[lang="fa"] .intro-sub,
+html[lang="fa"] .auth-hero-sub {
+  line-height: 1.75;
+}
+
+html[lang="fa"] .auth-hero-sub {
+  line-height: 1.85;
+}
+
+html[lang="fa"] .panel-note,
+html[lang="fa"] .modal-sub,
+html[lang="fa"] .manual-foot-note,
+html[lang="fa"] .auth-note,
+html[lang="fa"] .auth-footer-note,
+html[lang="fa"] .confirm-modal p,
+html[lang="fa"] .account-delete p {
+  line-height: 1.8;
+}
+
+html[lang="fa"] .pass-reward {
+  line-height: 1.35;
+  text-transform: none;
+}
+
+html[lang="fa"] .tier-cap {
+  font-size: 9.5px;
+}
+
+/* Persian digits read better slightly larger in the tiny mono labels. */
+html[lang="fa"] .topbar-clock,
+html[lang="fa"] .season-chip,
+html[lang="fa"] .pass-xp,
+html[lang="fa"] .reset-chip,
+html[lang="fa"] .qcount,
+html[lang="fa"] .xp-copy,
+html[lang="fa"] .xp-chip,
+html[lang="fa"] .preview-xp,
+html[lang="fa"] .quest-reward {
+  font-size: 10.5px;
+}
+
+/* ---------- Mirroring ---------- */
+
+[dir="rtl"] .flip-rtl {
+  scale: -1 1;
+}
+
+[dir="rtl"] .topbar-actions {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .eyebrow .slash {
+  margin-right: 0;
+  margin-left: 5px;
+}
+
+[dir="rtl"] .eyebrow-date {
+  margin-left: 0;
+  margin-right: 9px;
+  padding-left: 0;
+  padding-right: 10px;
+  border-left: 0;
+  border-right: 1px solid var(--line-strong);
+}
+
+[dir="rtl"] .date-tile {
+  padding: 9px 15px 9px 19px;
+}
+
+[dir="rtl"] .date-tick {
+  right: auto;
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[dir="rtl"] .capture::before {
+  left: auto;
+  right: 26px;
+}
+
+[dir="rtl"] .capture-bar {
+  padding: 8px 15px 8px 8px;
+}
+
+[dir="rtl"] .hints-label {
+  margin-right: 0;
+  margin-left: 2px;
+}
+
+[dir="rtl"] .hints-tip,
+[dir="rtl"] .preview-xp {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .task {
+  padding: 15px 17px 15px 14px;
+}
+
+[dir="rtl"] .task::before {
+  left: auto;
+  right: 0;
+}
+
+[dir="rtl"] .task-index {
+  text-align: left;
+}
+
+/* Titles keep their own bidi direction (dir="auto") but sit next to the
+   checkbox side of the row, so Latin titles don't hug the XP chip. */
+[dir="rtl"] .task-title {
+  text-align: right;
+}
+
+/* Power tokens, tags and code snippets are Latin-syntax literals. */
+[dir="rtl"] code,
+[dir="rtl"] .token b {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] .account-name {
+  direction: ltr;
+}
+
+[dir="rtl"] .task-side {
+  margin-left: 0;
+  margin-right: 2px;
+}
+
+[dir="rtl"] .task-actions {
+  transform: translateX(-3px);
+}
+
+[dir="rtl"] .task--editing {
+  padding: 15px 18px 14px 16px;
+}
+
+[dir="rtl"] .edit-actions {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .text-btn:hover .icon {
+  transform: translateX(-3px);
+}
+
+[dir="rtl"] .player-card::before {
+  right: auto;
+  left: -130px;
+}
+
+[dir="rtl"] .player-card::after {
+  right: auto;
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[dir="rtl"] .xp-next {
+  margin-left: 0;
+  margin-right: 4px;
+}
+
+[dir="rtl"] .reset-chip strong {
+  margin-left: 0;
+  margin-right: 2px;
+}
+
+[dir="rtl"] .qcount {
+  text-align: left;
+}
+
+[dir="rtl"] .pass-card::after {
+  right: auto;
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[dir="rtl"] .pass-node:not(:first-child)::before {
+  right: auto;
+  left: 50%;
+}
+
+[dir="rtl"] .title-option,
+[dir="rtl"] .theme-option {
+  text-align: right;
+}
+
+[dir="rtl"] .howto-num {
+  right: auto;
+  left: 12px;
+}
+
+[dir="rtl"] .howto h3 {
+  padding-right: 0;
+  padding-left: 42px;
+}
+
+[dir="rtl"] .switch[aria-checked="true"] > span {
+  transform: translateX(-20px);
+}
+
+[dir="rtl"] .toast {
+  padding: 10px 13px 10px 11px;
+}
+
+[dir="rtl"] .account-chip {
+  padding: 0 5px 0 12px;
+}
+
+[dir="rtl"] .auth-account-chip {
+  padding: 4px 4px 4px 11px;
+}
+
+[dir="rtl"] .task.is-completing {
+  background:
+    linear-gradient(270deg, rgba(var(--accent-rgb), 0.17), rgba(var(--accent-rgb), 0.035) 58%, transparent),
+    var(--panel);
+}
+
+html[data-theme="bloodmoon"][dir="rtl"] .task.is-completing {
+  background:
+    linear-gradient(270deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.05) 58%, transparent),
+    var(--panel);
+}
+
+[dir="rtl"] .quest.is-done {
+  background: linear-gradient(270deg, rgba(var(--accent-rgb), 0.095), rgba(var(--accent-rgb), 0.025));
+}
+
+html[data-theme="bloodmoon"][dir="rtl"] .quest.is-done {
+  background: linear-gradient(270deg, rgba(var(--accent-rgb), 0.14), rgba(67, 0, 9, 0.22));
+}
+
+[dir="rtl"] .date-tile::before {
+  background: linear-gradient(240deg, rgba(var(--accent-rgb), 0.07), transparent 55%);
+}
+
+[dir="rtl"] .xp-bar-fill {
+  margin-left: auto;
+}
+
+/* Selects + inputs inside the app keep their intended reading direction. */
+[dir="rtl"] .edit-tags::placeholder,
+[dir="rtl"] .capture-input::placeholder {
+  text-align: right;
+}
+
+/* ---------- Responsive mirroring ---------- */
+
+@media (max-width: 620px) {
+  [dir="rtl"] .account-chip {
+    padding: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  [dir="rtl"] .capture-bar {
+    padding: 6px 11px 6px 6px;
+  }
+
+  [dir="rtl"] .task {
+    padding: 13px 14px 13px 11px;
+  }
+
+  [dir="rtl"] .task-side {
+    margin-right: 0;
+  }
+}

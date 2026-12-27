@@ -4,7 +4,13 @@
 
 'use strict';
 
+/* Legacy single-board key (pre-Firebase). Read-only: used only for the optional
+   one-time import offer after signing in on a device that still has old data. */
 const STORAGE_KEY = 'grind-season:v1';
+
+/* Schema version written to Firestore. */
+const CLOUD_SCHEMA = 2;
+
 const SEASON_DAYS = 30;
 const XP_PER_TIER = 150;
 const MAX_TIER = 12;
@@ -13,53 +19,95 @@ const DAY_MS = 86400000;
 const MAX_TAGS = 4;
 const MAX_TITLE_LENGTH = 180;
 
+/* Display labels live in i18n.js — ids and values live here. */
 const PRIORITIES = {
-  high: { id: 'high', label: 'Boss Quest', xp: 50, token: '!1', icon: 'i-crown' },
-  medium: { id: 'medium', label: 'Main Quest', xp: 30, token: '!2', icon: null },
-  low: { id: 'low', label: 'Side Quest', xp: 15, token: '!3', icon: null },
+  high: { id: 'high', xp: 50, token: '!1', icon: 'i-crown' },
+  medium: { id: 'medium', xp: 30, token: '!2', icon: null },
+  low: { id: 'low', xp: 15, token: '!3', icon: null },
 };
 const PRIORITY_ORDER = ['high', 'medium', 'low'];
 
 const THEMES = [
-  { id: 'volt', name: 'Volt', tier: 1, accent: '#D7FF3F', rgb: '215, 255, 63', ink: '#0B0E04' },
-  { id: 'afterburner', name: 'Afterburner', tier: 2, accent: '#FF7A1F', rgb: '255, 122, 31', ink: '#1A0B02' },
-  { id: 'ultraviolet', name: 'Ultraviolet', tier: 4, accent: '#B18CFF', rgb: '177, 140, 255', ink: '#0B0618' },
-  { id: 'cryo', name: 'Cryo', tier: 6, accent: '#45E6FF', rgb: '69, 230, 255', ink: '#02141A' },
-  { id: 'rose', name: 'Rose Metal', tier: 8, accent: '#FF5D9E', rgb: '255, 93, 158', ink: '#1E0511' },
-  { id: 'gold', name: 'Gold Rush', tier: 10, accent: '#FFC83D', rgb: '255, 200, 61', ink: '#1A1002' },
-  { id: 'toxic', name: 'Toxic', tier: 12, accent: '#2CFF9A', rgb: '44, 255, 154', ink: '#02140B' },
+  { id: 'volt', tier: 1, accent: '#D7FF3F', rgb: '215, 255, 63', ink: '#0B0E04' },
+  { id: 'afterburner', tier: 2, accent: '#FF7A1F', rgb: '255, 122, 31', ink: '#1A0B02' },
+  { id: 'ultraviolet', tier: 4, accent: '#B18CFF', rgb: '177, 140, 255', ink: '#0B0618' },
+  /* Bloodmoon: black + blood. #430009 is the base oxblood from the user's swatch. */
+  { id: 'bloodmoon', tier: 5, accent: '#FF3B3B', rgb: '255, 59, 59', ink: '#160203', swatch: '#430009', swatchInk: '#FF4646' },
+  { id: 'cryo', tier: 6, accent: '#45E6FF', rgb: '69, 230, 255', ink: '#02141A' },
+  { id: 'rose', tier: 8, accent: '#FF5D9E', rgb: '255, 93, 158', ink: '#1E0511' },
+  { id: 'gold', tier: 10, accent: '#FFC83D', rgb: '255, 200, 61', ink: '#1A1002' },
+  { id: 'toxic', tier: 12, accent: '#2CFF9A', rgb: '44, 255, 154', ink: '#02140B' },
 ];
 
 const TITLES = [
-  { id: 'rookie', name: 'Rookie', tier: 1 },
-  { id: 'warmup', name: 'Warm-Up Warrior', tier: 3 },
-  { id: 'streak', name: 'Streak Builder', tier: 5 },
-  { id: 'focus', name: 'Deep Focus', tier: 7 },
-  { id: 'boss', name: 'Boss Slayer', tier: 9 },
-  { id: 'unstoppable', name: 'Unstoppable', tier: 11 },
-  { id: 'mythic', name: 'Mythic', tier: 12 },
+  { id: 'rookie', tier: 1 },
+  { id: 'warmup', tier: 3 },
+  { id: 'streak', tier: 5 },
+  { id: 'focus', tier: 7 },
+  { id: 'boss', tier: 9 },
+  { id: 'unstoppable', tier: 11 },
+  { id: 'mythic', tier: 12 },
 ];
 
 const TIER_REWARDS = {
-  1: { title: 'rookie', theme: 'volt', icon: 'i-flag', kind: 'STARTER', name: 'ROOKIE' },
-  2: { theme: 'afterburner', icon: 'i-flame', kind: 'THEME', name: 'AFTERBURNER' },
-  3: { title: 'warmup', icon: 'i-award', kind: 'TITLE', name: 'WARM-UP WARRIOR' },
-  4: { theme: 'ultraviolet', icon: 'i-palette', kind: 'THEME', name: 'ULTRAVIOLET' },
-  5: { title: 'streak', icon: 'i-award', kind: 'TITLE', name: 'STREAK BUILDER' },
-  6: { theme: 'cryo', icon: 'i-spark', kind: 'THEME', name: 'CRYO' },
-  7: { title: 'focus', icon: 'i-award', kind: 'TITLE', name: 'DEEP FOCUS' },
-  8: { theme: 'rose', icon: 'i-palette', kind: 'THEME', name: 'ROSE METAL' },
-  9: { title: 'boss', icon: 'i-crown', kind: 'TITLE', name: 'BOSS SLAYER' },
-  10: { theme: 'gold', icon: 'i-palette', kind: 'THEME', name: 'GOLD RUSH' },
-  11: { title: 'unstoppable', icon: 'i-award', kind: 'TITLE', name: 'UNSTOPPABLE' },
-  12: { theme: 'toxic', title: 'mythic', icon: 'i-crown', kind: 'TITLE + THEME', name: 'MYTHIC' },
+  1: { title: 'rookie', theme: 'volt', icon: 'i-flag', kind: 'starter' },
+  2: { theme: 'afterburner', icon: 'i-flame', kind: 'theme' },
+  3: { title: 'warmup', icon: 'i-award', kind: 'title' },
+  4: { theme: 'ultraviolet', icon: 'i-palette', kind: 'theme' },
+  5: { title: 'streak', theme: 'bloodmoon', icon: 'i-flame', kind: 'both' },
+  6: { theme: 'cryo', icon: 'i-spark', kind: 'theme' },
+  7: { title: 'focus', icon: 'i-award', kind: 'title' },
+  8: { theme: 'rose', icon: 'i-palette', kind: 'theme' },
+  9: { title: 'boss', icon: 'i-crown', kind: 'title' },
+  10: { theme: 'gold', icon: 'i-palette', kind: 'theme' },
+  11: { title: 'unstoppable', icon: 'i-award', kind: 'title' },
+  12: { theme: 'toxic', title: 'mythic', icon: 'i-crown', kind: 'both' },
 };
 
 const DAILY_QUESTS = [
-  { id: 'add3', name: 'Warm-up', desc: 'Add 3 quests to the board', target: 3, xp: 20, icon: 'i-plus', counter: 'created' },
-  { id: 'complete3', name: 'Triple Threat', desc: 'Clear 3 quests', target: 3, xp: 45, icon: 'i-check', counter: 'completed' },
-  { id: 'boss', name: 'Boss Slayer', desc: 'Clear a Boss Quest', target: 1, xp: 40, icon: 'i-crown', counter: 'boss' },
+  { id: 'add3', target: 3, xp: 20, icon: 'i-plus', counter: 'created' },
+  { id: 'complete3', target: 3, xp: 45, icon: 'i-check', counter: 'completed' },
+  { id: 'boss', target: 1, xp: 40, icon: 'i-crown', counter: 'boss' },
 ];
+
+/* ---------- Localized labels for config items ---------- */
+
+function themeName(theme) {
+  const item = typeof theme === 'string' ? getTheme(theme) : theme;
+  return t(`theme.${item.id}`);
+}
+
+function titleName(title) {
+  const item = typeof title === 'string' ? getTitle(title) : title;
+  return t(`title.${item.id}`);
+}
+
+function priorityLabel(priorityId) {
+  return t(`priority.${PRIORITIES[priorityId] ? priorityId : 'medium'}.label`);
+}
+
+function priorityShort(priorityId) {
+  return t(`priority.${PRIORITIES[priorityId] ? priorityId : 'medium'}.short`);
+}
+
+function dailyName(quest) {
+  return t(`daily.${quest.id}.name`);
+}
+
+function dailyDesc(quest) {
+  return t(`daily.${quest.id}.desc`);
+}
+
+/** Display name of a tier reward: its title if it has one, otherwise its theme. */
+function rewardName(reward) {
+  if (reward.title) return titleName(reward.title);
+  if (reward.theme) return themeName(reward.theme);
+  return '';
+}
+
+function rewardKind(reward) {
+  return t(`kind.${reward.kind || 'theme'}`);
+}
 
 /* ---------- Small utilities ---------- */
 
@@ -76,8 +124,18 @@ function pad2(num) {
   return String(num).padStart(2, '0');
 }
 
+/** Zero-padded number with localized digits (for display). */
+function padNum(num) {
+  return toLocaleDigits(pad2(num));
+}
+
 function formatNumber(num) {
-  return Number(num || 0).toLocaleString('en-US');
+  const locale = currentLang === 'fa' ? 'fa-IR' : 'en-US';
+  try {
+    return Number(num || 0).toLocaleString(locale);
+  } catch (err) {
+    return Number(num || 0).toLocaleString('en-US');
+  }
 }
 
 function uid() {
@@ -221,44 +279,69 @@ function makeDefaultState(seasonNumber = 1) {
   };
 }
 
+function isValidTaskId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(value);
+}
+
+/**
+ * Normalizes any list of task-like objects (local, legacy or Firestore) into
+ * clean, stably ordered tasks. Order is ascending `order`, then newest first.
+ */
+function sanitizeTaskList(rawTasks) {
+  const seenIds = new Set();
+  const list = [];
+  const input = Array.isArray(rawTasks) ? rawTasks : [];
+
+  for (let index = 0; index < input.length; index += 1) {
+    const task = input[index];
+    if (!task || typeof task !== 'object') continue;
+    if (typeof task.title !== 'string' || !task.title.trim()) continue;
+    if (list.length >= 500) break;
+
+    let id = isValidTaskId(task.id) ? task.id : uid();
+    while (seenIds.has(id)) id = uid();
+    seenIds.add(id);
+
+    const createdAt = Number.isFinite(Number(task.createdAt)) ? Number(task.createdAt) : Date.now();
+    const tags = [];
+    if (Array.isArray(task.tags)) {
+      for (const rawTag of task.tags) {
+        addTag(tags, rawTag);
+        if (tags.length >= MAX_TAGS) break;
+      }
+    }
+    const completed = task.completed === true;
+    const rawOrder = Number(task.order);
+    list.push({
+      id,
+      title: String(task.title).trim().slice(0, MAX_TITLE_LENGTH),
+      priority: PRIORITIES[task.priority] ? task.priority : 'medium',
+      tags,
+      createdAt,
+      createdDay: isDateKey(task.createdDay) ? task.createdDay : dateKey(new Date(createdAt)),
+      completed,
+      completedAt: completed && Number.isFinite(Number(task.completedAt)) ? Number(task.completedAt) : null,
+      rewarded: completed || task.rewarded === true,
+      isNew: false,
+      order: Number.isFinite(rawOrder) ? rawOrder : index,
+    });
+  }
+
+  list.sort((a, b) => {
+    if (a.order !== b.order) return a.order - b.order;
+    if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
+    return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+  });
+  return list;
+}
+
 function sanitizeState(raw) {
   const base = makeDefaultState(Number.isInteger(raw?.seasonNumber) && raw.seasonNumber > 0 ? raw.seasonNumber : 1);
   if (!raw || typeof raw !== 'object') return base;
 
   base.seasonStart = isDateKey(raw.seasonStart) ? raw.seasonStart : base.seasonStart;
   base.totalXp = Math.max(0, Math.min(1000000, Number.isFinite(Number(raw.totalXp)) ? Math.floor(Number(raw.totalXp)) : 0));
-
-  const seenIds = new Set();
-  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
-  base.tasks = rawTasks
-    .filter((task) => task && typeof task === 'object' && typeof task.title === 'string' && task.title.trim())
-    .slice(0, 500)
-    .map((task) => {
-      let id = typeof task.id === 'string' && task.id ? task.id : uid();
-      while (seenIds.has(id)) id = uid();
-      seenIds.add(id);
-      const createdAt = Number.isFinite(Number(task.createdAt)) ? Number(task.createdAt) : Date.now();
-      const tags = [];
-      if (Array.isArray(task.tags)) {
-        for (const rawTag of task.tags) {
-          addTag(tags, rawTag);
-          if (tags.length >= MAX_TAGS) break;
-        }
-      }
-      const completed = task.completed === true;
-      return {
-        id,
-        title: String(task.title).trim().slice(0, MAX_TITLE_LENGTH),
-        priority: PRIORITIES[task.priority] ? task.priority : 'medium',
-        tags,
-        createdAt,
-        createdDay: isDateKey(task.createdDay) ? task.createdDay : dateKey(new Date(createdAt)),
-        completed,
-        completedAt: completed && Number.isFinite(Number(task.completedAt)) ? Number(task.completedAt) : null,
-        rewarded: completed || task.rewarded === true,
-        isNew: false,
-      };
-    });
+  base.tasks = sanitizeTaskList(raw.tasks);
 
   const stats = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
   base.stats.streak = Math.max(0, Math.floor(Number(stats.streak) || 0));
@@ -289,4 +372,62 @@ function sanitizeState(raw) {
   base.settings.titleId = titleUnlocked ? settings.titleId : 'rookie';
 
   return base;
+}
+
+/* ---------- Firestore payloads ---------- */
+
+/** Canonical `users/{uid}/todos/{todoId}` document body. Keep keys fixed for easy diffing. */
+function serializeTaskForCloud(task) {
+  return {
+    title: String(task.title || '').trim().slice(0, MAX_TITLE_LENGTH),
+    priority: PRIORITIES[task.priority] ? task.priority : 'medium',
+    tags: Array.isArray(task.tags) ? task.tags.slice(0, MAX_TAGS) : [],
+    createdAt: Number.isFinite(Number(task.createdAt)) ? Number(task.createdAt) : Date.now(),
+    createdDay: isDateKey(task.createdDay) ? task.createdDay : dateKey(),
+    completed: task.completed === true,
+    completedAt: task.completed === true && Number.isFinite(Number(task.completedAt)) ? Number(task.completedAt) : null,
+    rewarded: task.completed === true || task.rewarded === true,
+    order: Number.isFinite(Number(task.order)) ? Number(task.order) : 0,
+  };
+}
+
+/** Canonical `users/{uid}` profile/progress document body. */
+function serializeMetaForCloud(source) {
+  const clean = sanitizeState({ ...(source || {}), tasks: [] });
+  const activity = {};
+  for (const key of Object.keys(clean.stats.activity).sort()) {
+    activity[key] = clean.stats.activity[key];
+  }
+  return {
+    schema: CLOUD_SCHEMA,
+    seasonNumber: clean.seasonNumber,
+    seasonStart: clean.seasonStart,
+    totalXp: clean.totalXp,
+    stats: {
+      streak: clean.stats.streak,
+      bestStreak: clean.stats.bestStreak,
+      lastGrindDate: clean.stats.lastGrindDate,
+      completed: clean.stats.completed,
+      activity,
+    },
+    daily: {
+      date: clean.daily.date,
+      created: clean.daily.created,
+      completed: clean.daily.completed,
+      boss: clean.daily.boss,
+    },
+    settings: {
+      sound: clean.settings.sound,
+      themeId: clean.settings.themeId,
+      titleId: clean.settings.titleId,
+    },
+  };
+}
+
+/** Gamer-style handle derived from the signed-in email (display only). */
+function accountHandle(account) {
+  const email = account && account.email ? String(account.email) : '';
+  const at = email.indexOf('@');
+  const local = at > 0 ? email.slice(0, at) : email;
+  return local ? `@${local}` : '@player';
 }

@@ -503,8 +503,8 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: var(--swatch);
-  color: var(--swatch-ink);
+  background: var(--swatch-bg, var(--swatch));
+  color: var(--swatch-fg, var(--swatch-ink));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 

@@ -5,42 +5,64 @@
 'use strict';
 
 let state = makeDefaultState();
-let storageAvailable = true;
+let activeAccount = null;
 
-/* ---------- Persistence ---------- */
+/* ---------- Cloud board lifecycle ---------- */
 
-function loadState() {
-  let raw = null;
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) raw = JSON.parse(stored);
-  } catch (err) {
-    raw = null;
-    // A corrupt payload shouldn't brick the app; storage access errors do mean no saving.
-    try {
-      window.localStorage.setItem('__gs_test', '1');
-      window.localStorage.removeItem('__gs_test');
-    } catch (storageErr) {
-      storageAvailable = false;
-    }
-  }
-
-  const sanitized = raw ? sanitizeState(raw) : makeDefaultState();
-  // Rewrite storage when sanitizing repaired anything, so a bad payload can't linger.
-  const repaired = !raw || JSON.stringify(sanitized) !== JSON.stringify(raw);
-  state = sanitized;
-  const info = ensureCurrentDay();
-  info.isFirstRun = !raw;
-  if (info.changed || repaired) saveState();
-  return info;
+/** Switches the store to a signed-in Firebase user. */
+function activateAccount(account) {
+  activeAccount = account || null;
+  state = makeDefaultState();
 }
 
+/** Drops the in-memory board (used on sign-out). Firestore keeps the data. */
+function deactivateAccount() {
+  activeAccount = null;
+  state = makeDefaultState();
+}
+
+/** Loads a prepared in-memory board (used by tests/tools); no Firestore I/O. */
+function hydrateState(raw) {
+  state = sanitizeState(raw || makeDefaultState());
+  return state;
+}
+
+/**
+ * Replaces the in-memory board with a snapshot from Firestore. Called before
+ * CloudSync.begin() on first load, and from mergeRemoteMeta/Todos afterwards.
+ * Does not save: the caller decides whether day rollover or repair needs a write.
+ */
+function loadRemoteBoard(meta, todos) {
+  state = sanitizeState({
+    ...(meta && typeof meta === 'object' ? meta : {}),
+    tasks: Array.isArray(todos) ? todos : [],
+  });
+  return state;
+}
+
+/** Applies a remote profile snapshot while keeping the current task list. */
+function applyRemoteMeta(meta) {
+  state = sanitizeState({
+    ...(meta && typeof meta === 'object' ? meta : {}),
+    tasks: state.tasks,
+  });
+  return state;
+}
+
+/** Applies a remote/merged task snapshot. */
+function applyRemoteTodos(todos) {
+  state.tasks = sanitizeTaskList(todos);
+  return state;
+}
+
+/**
+ * Persists the current state through CloudSync. CloudSync diffs against what
+ * Firestore already has and writes only changed todo docs / the profile doc.
+ */
 function saveState() {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    storageAvailable = true;
-  } catch (err) {
-    storageAvailable = false;
+  if (!activeAccount) return;
+  if (typeof CloudSync !== 'undefined' && CloudSync.isActive()) {
+    CloudSync.saveState(state);
   }
 }
 
@@ -121,9 +143,11 @@ function getStreakInfo() {
 function getWeekData() {
   const today = dateKey();
   const todayDate = parseDateKey(today);
-  const offset = (todayDate.getDay() + 6) % 7; // Monday = 0
-  const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const fullNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const lang = getLanguage();
+  const startDay = WEEK_START[lang] ?? 1;
+  const offset = (todayDate.getDay() - startDay + 7) % 7; // 0 = first day of the week
+  const labels = WEEK_LABELS[lang] || WEEK_LABELS.en;
+  const fullNames = WEEK_FULL[lang] || WEEK_FULL.en;
   const days = [];
   let total = 0;
 
@@ -248,6 +272,15 @@ function addQuest(raw) {
   const parsed = parseQuickAdd(raw);
   if (!parsed.title) return { ok: false, reason: 'empty', events: [] };
 
+  let order = 0;
+  if (state.tasks.length) {
+    let lowest = Infinity;
+    for (const item of state.tasks) {
+      if (Number.isFinite(Number(item.order))) lowest = Math.min(lowest, Number(item.order));
+    }
+    order = Number.isFinite(lowest) ? lowest - 1 : -1;
+  }
+
   const task = {
     id: uid(),
     title: parsed.title,
@@ -259,6 +292,7 @@ function addQuest(raw) {
     completedAt: null,
     rewarded: false,
     isNew: true,
+    order,
   };
   state.tasks.unshift(task);
   state.daily.created += 1;
@@ -319,7 +353,14 @@ function restoreTasks(entries) {
   const ordered = entries.slice().sort((a, b) => a.index - b.index);
   for (const entry of ordered) {
     const index = Math.max(0, Math.min(state.tasks.length, entry.index));
-    const task = { ...entry.task, isNew: false };
+    const before = state.tasks[index - 1];
+    const after = state.tasks[index];
+    let order;
+    if (before && after) order = (Number(before.order) + Number(after.order)) / 2;
+    else if (after) order = Number(after.order) - 1;
+    else if (before) order = Number(before.order) + 1;
+    else order = 0;
+    const task = { ...entry.task, isNew: false, order };
     state.tasks.splice(index, 0, task);
   }
   saveState();

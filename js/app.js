@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIND SEASON — interactions, events, boot
+   GRIND SEASON — interactions, accounts, language, events, boot
    ========================================================================== */
 
 'use strict';
@@ -16,11 +16,41 @@ const ui = {
   captureErrorTimer: null,
   announceTimer: null,
   skipConfirmFocus: false,
+
+  /* Auth gate state */
+  gateOpen: false,
+  gateStep: 'loading', // loading | email | sent | confirm | error
+  gateLoading: { titleKey: 'auth.loading.session.title', textKey: 'auth.loading.session.text' },
+  gateError: null, // { titleKey, textKey, retry, signOut, back }
+  authBusy: false,
+  authBusyAction: null, // send | resend | confirm | signout
+  emailErrorKey: null,
+  confirmErrorKey: null,
+  sentErrorKey: null,
+  resendTimer: null,
+  pendingEmail: '',
+  pendingSentAt: 0,
+  link: null, // { href } while an email-link sign-in is being resolved
+  bootToken: 0,
+  authReady: false,
+  unsubscribeAuth: null,
+  pendingSignOutToast: false,
+
+  /* Board + sync state */
+  boardGeneration: 0,
+  syncErrorKey: null,
+  legacy: null, // { legacy, account } while the import offer is open
+  importBusy: false,
+  legacyImported: false,
 };
+
+const RESEND_COOLDOWN_MS = 45 * 1000;
+const LEGACY_OFFER_KEY = 'grind-season:legacyOfferDone';
 
 /* ---------- Small UI helpers ---------- */
 
 function focusCapture(options = { preventScroll: true }) {
+  if (ui.gateOpen) return;
   if (els.captureInput) els.captureInput.focus(options);
 }
 
@@ -30,6 +60,10 @@ function announce(message) {
   ui.announceTimer = window.setTimeout(() => {
     els.announcer.textContent = message;
   }, 40);
+}
+
+function listSeparator() {
+  return currentLang === 'fa' ? '، ' : ', ';
 }
 
 function getTaskEls() {
@@ -115,8 +149,8 @@ const mobilePlaceholder = window.matchMedia('(max-width: 560px)');
 
 function syncCapturePlaceholder() {
   els.captureInput.placeholder = mobilePlaceholder.matches
-    ? "What's the move?"
-    : "What's the move? Type it and hit Enter…";
+    ? t('capture.placeholderMobile')
+    : t('capture.placeholder');
 }
 
 function previewIconFor(priorityId) {
@@ -138,14 +172,14 @@ function updatePreview() {
 
   els.captureHints.hidden = true;
   els.capturePreview.hidden = false;
-  els.previewTitle.textContent = parsed.title || 'Name your quest…';
+  els.previewTitle.textContent = parsed.title || t('capture.previewUntitled');
   els.previewTitle.style.color = parsed.title ? '' : 'var(--dim)';
   els.previewPriority.className = `chip chip--priority p-${priority.id}`;
   const use = els.previewPriority.querySelector('use');
   if (use) use.setAttribute('href', previewIconFor(priority.id));
-  els.previewPriorityText.textContent = priority.label.toUpperCase();
-  els.previewTags.innerHTML = parsed.tags.map((tag) => `<span class="chip chip--tag">#${escapeHtml(tag)}</span>`).join('');
-  els.previewXp.textContent = `+${priority.xp} XP`;
+  els.previewPriorityText.textContent = priorityLabel(priority.id).toUpperCase();
+  els.previewTags.innerHTML = parsed.tags.map((tag) => `<span class="chip chip--tag" dir="ltr">#${escapeHtml(tag)}</span>`).join('');
+  els.previewXp.textContent = `+${toLocaleDigits(priority.xp)} XP`;
 }
 
 function showCaptureError(message) {
@@ -186,15 +220,23 @@ function processEvents(events, options = {}) {
   for (const event of events) {
     if (event.type === 'xp') {
       if (options.taskRect) {
-        spawnXpFloat(options.taskRect.left + options.taskRect.width / 2, options.taskRect.top, `+${event.xp} XP`);
+        spawnXpFloat(
+          options.taskRect.left + options.taskRect.width / 2,
+          options.taskRect.top,
+          `+${toLocaleDigits(event.xp)} XP`
+        );
       }
     } else if (event.type === 'quest') {
       const questEl = els.dailyList.querySelector(`[data-quest-id="${event.quest.id}"]`);
       if (questEl) {
         const rect = questEl.getBoundingClientRect();
-        spawnXpFloat(rect.right - 30, rect.top + 18, `+${event.xp} XP`, { variant: 'quest' });
+        const edge = document.documentElement.dir === 'rtl' ? rect.left + 30 : rect.right - 30;
+        spawnXpFloat(edge, rect.top + 18, `+${toLocaleDigits(event.xp)} XP`, { variant: 'quest' });
       }
-      showToast(`Daily quest cleared: <strong>${escapeHtml(event.quest.name)}</strong> · +${event.xp} XP`, { icon: 'i-spark', duration: 4600 });
+      showToast(t('daily.clearedToast', {
+        name: escapeHtml(dailyName(event.quest)),
+        xp: toLocaleDigits(event.xp),
+      }), { icon: 'i-spark', duration: 4600 });
       if (options.playQuestSound !== false && !hasTier && !questSoundPlayed) {
         GameAudio.play('quest');
         questSoundPlayed = true;
@@ -205,17 +247,22 @@ function processEvents(events, options = {}) {
   }
 }
 
+function questSuffix(questNames) {
+  if (!questNames.length) return '';
+  return t('quest.suffix', { names: questNames.join(listSeparator()) });
+}
+
 function handleAdd() {
   const raw = els.captureInput.value;
   const parsed = parseQuickAdd(raw);
   if (!parsed.title) {
-    showCaptureError(raw.trim() ? 'Give your quest a name — tags alone won’t cut it.' : 'Type a quest first, then hit Enter.');
+    showCaptureError(raw.trim() ? t('add.errEmptyTitle') : t('add.errEmpty'));
     return;
   }
 
   const result = addQuest(raw);
   if (!result.ok) {
-    showCaptureError('Could not add that quest. Try once more.');
+    showCaptureError(t('add.errFailed'));
     return;
   }
 
@@ -241,9 +288,11 @@ function handleAdd() {
   if (!hasQuest) GameAudio.play('add');
   processEvents(events, { playQuestSound: !hasTier });
 
-  const questNames = events.filter((event) => event.type === 'quest').map((event) => event.quest.name);
-  let message = `Quest added: ${result.task.title}. ${PRIORITIES[result.task.priority].xp} XP up for grabs.`;
-  if (questNames.length) message += ` Daily quest cleared: ${questNames.join(', ')}.`;
+  const questNames = events.filter((event) => event.type === 'quest').map((event) => dailyName(event.quest));
+  const message = t('add.announce', {
+    title: result.task.title,
+    xp: toLocaleDigits(PRIORITIES[result.task.priority].xp),
+  }) + questSuffix(questNames);
   announce(message);
 }
 
@@ -282,14 +331,14 @@ function handleToggle(id, li, checkBtn, viaKeyboard) {
     processEvents(events, { taskRect: rect, playQuestSound: !hasTier });
 
     const xpGained = events.filter((event) => event.type === 'xp').reduce((sum, event) => sum + event.xp, 0);
-    const questNames = events.filter((event) => event.type === 'quest').map((event) => event.quest.name);
+    const questNames = events.filter((event) => event.type === 'quest').map((event) => dailyName(event.quest));
     if (!wasRewarded) {
-      let message = `Quest cleared: ${task.title}.`;
-      if (xpGained) message += ` +${xpGained} XP.`;
-      if (questNames.length) message += ` Daily quest cleared: ${questNames.join(', ')}.`;
+      let message = t('toggle.announce', { title: task.title });
+      if (xpGained) message += t('toggle.xp', { xp: toLocaleDigits(xpGained) });
+      message += questSuffix(questNames);
       announce(message);
     } else {
-      announce(`Quest cleared again: ${task.title}.`);
+      announce(t('toggle.again', { title: task.title }));
     }
 
     window.setTimeout(() => {
@@ -313,7 +362,7 @@ function handleToggle(id, li, checkBtn, viaKeyboard) {
   renderLogHeader();
   renderTasks();
   GameAudio.play('undo');
-  announce(`Quest reopened: ${task.title}. XP stays banked.`);
+  announce(t('reopen.announce', { title: task.title }));
 
   if (ui.filter === 'all') focusAfterRemoval(index, id);
   else if (viaKeyboard) focusAfterRemoval(index, null);
@@ -340,7 +389,7 @@ function cancelEdit(returnFocus = true) {
   const editBtn = findTaskEl(id)?.querySelector('[data-action="edit"]');
   if (editBtn) editBtn.focus({ preventScroll: true });
   else focusCapture({ preventScroll: true });
-  announce('Edit cancelled.');
+  announce(t('edit.cancelled'));
 }
 
 function saveEdit(form) {
@@ -361,7 +410,7 @@ function saveEdit(form) {
       titleInput.select();
     }
     GameAudio.play('error');
-    announce('A quest needs a name. Add a title before saving.');
+    announce(t('edit.invalid'));
     return;
   }
 
@@ -369,7 +418,7 @@ function saveEdit(form) {
   renderLogHeader();
   renderTasks();
   GameAudio.play('save');
-  announce(`Quest updated: ${result.task.title}.`);
+  announce(t('edit.updated', { title: result.task.title }));
 
   const editBtn = findTaskEl(id)?.querySelector('[data-action="edit"]');
   if (editBtn) editBtn.focus({ preventScroll: true });
@@ -387,18 +436,18 @@ function handleDelete(id, viaKeyboard) {
   renderTasks();
   GameAudio.play('delete');
   if (viaKeyboard) focusAfterRemoval(index, null);
-  announce(`Quest deleted: ${result.task.title}. Undo is available in the notification.`);
+  announce(t('delete.announce', { title: result.task.title }));
 
-  showToast(`Quest deleted: <strong>${escapeHtml(truncate(result.task.title, 42))}</strong>`, {
+  showToast(t('delete.toast', { title: escapeHtml(truncate(result.task.title, 42)) }), {
     icon: 'i-trash',
-    actionLabel: 'UNDO',
+    actionLabel: t('undo'),
     duration: 6500,
     onAction: () => {
       restoreTasks([{ task: result.task, index: result.index }]);
       renderLogHeader();
       renderTasks();
       GameAudio.play('undo');
-      announce(`Quest restored: ${result.task.title}.`);
+      announce(t('delete.restored', { title: result.task.title }));
       const check = findTaskEl(result.task.id)?.querySelector('.task-check');
       if (check) check.focus({ preventScroll: true });
       else focusCapture({ preventScroll: true });
@@ -417,19 +466,18 @@ function handleClearDone(viaKeyboard) {
   if (viaKeyboard) focusAfterRemoval(0, null);
 
   const count = result.removed.length;
-  const noun = count === 1 ? 'quest' : 'quests';
-  announce(`${count} finished ${noun} cleared from the log. Undo is available in the notification.`);
+  announce(tp('clear.announce', count, { count: toLocaleDigits(count) }));
 
-  showToast(`${count} finished ${noun} cleared from the log.`, {
+  showToast(tp('clear.toast', count, { count: toLocaleDigits(count) }), {
     icon: 'i-trash',
-    actionLabel: 'UNDO',
+    actionLabel: t('undo'),
     duration: 6500,
     onAction: () => {
       restoreTasks(result.removed);
       renderLogHeader();
       renderTasks();
       GameAudio.play('undo');
-      announce('Finished quests restored to the log.');
+      announce(t('clear.restored'));
       const firstCheck = els.taskList.querySelector('.task-check');
       if (firstCheck) firstCheck.focus({ preventScroll: true });
       else focusCapture({ preventScroll: true });
@@ -443,8 +491,7 @@ function setFilter(filter) {
   ui.editingId = null;
   renderLogHeader();
   renderTasks();
-  const labels = { open: 'Showing open quests.', done: 'Showing completed quests.', all: 'Showing all quests.' };
-  announce(labels[filter]);
+  announce(t(`filter.announce.${filter}`));
 }
 
 /* ---------- Tier-up overlay ---------- */
@@ -454,23 +501,23 @@ function fillTierOverlay(tier, reward) {
   const title = reward.title ? getTitle(reward.title) : null;
   const theme = reward.theme ? getTheme(reward.theme) : null;
 
-  els.tierUpKicker.textContent = `// TIER UP · SEASON ${season.seasonLabel}`;
-  els.tierUpNumber.textContent = pad2(tier);
-  els.tierUpHeadline.textContent = (title ? title.name : theme.name).toUpperCase();
+  els.tierUpKicker.textContent = t('tierUp.kicker', { season: toLocaleDigits(season.seasonLabel) });
+  els.tierUpNumber.textContent = padNum(tier);
+  els.tierUpHeadline.textContent = (title ? titleName(title) : themeName(theme)).toUpperCase();
 
   let sub;
   if (title && theme) {
-    sub = `Grand prize: the ${title.name} title and ${theme.name} theme are unlocked — and equipped.`;
+    sub = t('tierUp.sub.both', { title: titleName(title), theme: themeName(theme) });
   } else if (title) {
-    sub = 'New title unlocked and equipped. Swap it anytime in your Loadout.';
+    sub = t('tierUp.sub.title');
   } else {
-    sub = 'New theme unlocked and equipped. Swap it anytime in your Loadout.';
+    sub = t('tierUp.sub.theme');
   }
   els.tierUpSub.textContent = sub;
 
   const parts = [];
-  if (title) parts.push(`TITLE · ${title.name.toUpperCase()}`);
-  if (theme) parts.push(`THEME · ${theme.name.toUpperCase()}`);
+  if (title) parts.push(t('tierUp.rewardTitle', { name: titleName(title).toUpperCase() }));
+  if (theme) parts.push(t('tierUp.rewardTheme', { name: themeName(theme).toUpperCase() }));
   els.tierUpReward.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${reward.icon}"></use></svg><span>${escapeHtml(parts.join('   +   '))}</span>`;
 }
 
@@ -532,25 +579,29 @@ function finishTierUp() {
   }, wait);
 }
 
-/* ---------- Locker, settings, reset ---------- */
-
-function toggleSound() {
-  const enabled = setSoundEnabled(!state.settings.sound);
-  renderSoundControls();
-  if (enabled) GameAudio.play('on');
-  announce(enabled ? 'Sound effects on.' : 'Sound effects off.');
-}
-
-function performReset() {
-  ui.skipConfirmFocus = true;
-  closeModal(els.confirmModal);
-
+function closeTierOverlayNow() {
   window.clearTimeout(ui.tierTimer);
   ui.tierQueue = [];
   ui.tierPhase = 'idle';
   els.tierUpOverlay.classList.remove('is-open');
   els.tierUpOverlay.hidden = true;
   els.app.inert = false;
+}
+
+/* ---------- Locker, settings, reset ---------- */
+
+function toggleSound() {
+  const enabled = setSoundEnabled(!state.settings.sound);
+  renderSoundControls();
+  if (enabled) GameAudio.play('on');
+  announce(t(enabled ? 'sound.enabledAnnounce' : 'sound.disabledAnnounce'));
+}
+
+function performReset() {
+  ui.skipConfirmFocus = true;
+  closeModal(els.confirmModal);
+
+  closeTierOverlayNow();
 
   resetSeason();
   ui.filter = 'open';
@@ -559,15 +610,16 @@ function performReset() {
 
   renderAll();
   closeAllToasts();
-  showToast(`Season ${pad2(state.seasonNumber)} is live. Fresh slate, same grind.`, { icon: 'i-spark', duration: 5200 });
+  showToast(t('reset.toast', { season: padNum(state.seasonNumber) }), { icon: 'i-spark', duration: 5200 });
   GameAudio.play('delete');
-  announce(`Season ${pad2(state.seasonNumber)} started. All progress reset.`);
+  announce(t('reset.announce', { season: padNum(state.seasonNumber) }));
   window.setTimeout(() => focusCapture({ preventScroll: true }), 30);
 }
 
 /* ---------- Clock, midnight rollover ---------- */
 
 function tick() {
+  if (!activeAccount || ui.gateOpen) return;
   const now = new Date();
   const today = dateKey(now);
 
@@ -578,18 +630,1069 @@ function tick() {
     renderAll();
 
     if (info.seasonRolled) {
-      showToast(`Season ${pad2(state.seasonNumber)} is live. Fresh pass, same grind.`, { icon: 'i-spark', duration: 6200 });
-      announce(`Season ${pad2(state.seasonNumber)} has started. Daily quests refreshed.`);
+      showToast(t('reset.toastPass', { season: padNum(state.seasonNumber) }), { icon: 'i-spark', duration: 6200 });
+      announce(t('reset.announceRolled', { season: padNum(state.seasonNumber) }));
     } else {
-      showToast('New day. Fresh daily quests are in.', { icon: 'i-spark', duration: 4600 });
-      announce('New day. Daily quests have been refreshed.');
+      showToast(t('newday.toast'), { icon: 'i-spark', duration: 4600 });
+      announce(t('newday.announce'));
     }
   }
 
   updateClock(now);
 }
 
-/* ---------- Event binding ---------- */
+/* ==========================================================================
+   AUTH — Firebase email-link sign-in, gate states, sign-out
+   ========================================================================== */
+
+function isolateLtr(value) {
+  return `\u2066${value}\u2069`;
+}
+
+/* ---------- Gate rendering ---------- */
+
+function setBusyButton(button, idleKey, busyKey, busy) {
+  if (!button) return;
+  const key = busy ? busyKey : idleKey;
+  button.disabled = busy;
+  button.dataset.i18n = key;
+  const label = t(key);
+  if (button.textContent !== label) button.textContent = label;
+}
+
+function clearGateErrors() {
+  ui.emailErrorKey = null;
+  ui.confirmErrorKey = null;
+  ui.sentErrorKey = null;
+  for (const errorEl of [els.emailError, els.confirmError, els.sentError]) {
+    if (!errorEl) continue;
+    errorEl.hidden = true;
+    errorEl.textContent = '';
+  }
+  if (els.emailInput) els.emailInput.classList.remove('is-invalid');
+  if (els.confirmEmail) els.confirmEmail.classList.remove('is-invalid');
+}
+
+function showGateFieldError(which, key) {
+  const errorEl = which === 'confirm' ? els.confirmError : which === 'sent' ? els.sentError : els.emailError;
+  if (which === 'confirm') ui.confirmErrorKey = key;
+  else if (which === 'sent') ui.sentErrorKey = key;
+  else ui.emailErrorKey = key;
+
+  if (errorEl) {
+    errorEl.textContent = t(key);
+    errorEl.hidden = false;
+  }
+  const input = which === 'confirm' ? els.confirmEmail : which === 'email' ? els.emailInput : null;
+  if (input) {
+    input.classList.add('is-invalid');
+    input.focus({ preventScroll: true });
+  }
+}
+
+function resendSecondsLeft() {
+  if (!ui.pendingSentAt) return 0;
+  return Math.max(0, Math.ceil((ui.pendingSentAt + RESEND_COOLDOWN_MS - Date.now()) / 1000));
+}
+
+function renderResendButton() {
+  if (!els.resendBtn) return;
+  const seconds = resendSecondsLeft();
+  const sending = ui.authBusy && ui.authBusyAction === 'resend';
+  const label = sending
+    ? t('auth.sent.sending')
+    : seconds > 0
+      ? t('auth.sent.resendIn', { seconds: toLocaleDigits(seconds) })
+      : t('auth.sent.resend');
+  if (els.resendBtn.textContent !== label) els.resendBtn.textContent = label;
+  els.resendBtn.disabled = sending || seconds > 0 || ui.authBusy;
+  els.resendBtn.classList.toggle('is-cooling', seconds > 0 && !sending);
+}
+
+function renderGate() {
+  const step = ui.gateStep;
+  els.authLoadingStep.hidden = step !== 'loading';
+  els.emailForm.hidden = step !== 'email';
+  els.sentStep.hidden = step !== 'sent';
+  els.confirmForm.hidden = step !== 'confirm';
+  els.gateErrorStep.hidden = step !== 'error';
+  els.authGate.dataset.step = step;
+
+  if (step === 'loading') {
+    els.authLoadingTitle.textContent = t(ui.gateLoading.titleKey);
+    els.authLoadingText.textContent = t(ui.gateLoading.textKey);
+  } else if (step === 'sent') {
+    els.sentText.textContent = t('auth.sent.body', { email: isolateLtr(ui.pendingEmail) });
+  } else if (step === 'error') {
+    const info = ui.gateError || {
+      titleKey: 'auth.error.generic.title',
+      textKey: 'auth.error.generic.body',
+      retry: 'boot',
+      signOut: false,
+      back: false,
+    };
+    els.gateErrorTitle.textContent = t(info.titleKey);
+    els.gateErrorText.textContent = t(info.textKey);
+    els.gateRetryBtn.hidden = !info.retry;
+    els.gateSignOutBtn.hidden = !info.signOut;
+    els.gateBackBtn.hidden = !info.back;
+  }
+
+  if (ui.emailErrorKey && els.emailError) els.emailError.textContent = t(ui.emailErrorKey);
+  if (ui.confirmErrorKey && els.confirmError) els.confirmError.textContent = t(ui.confirmErrorKey);
+  if (ui.sentErrorKey && els.sentError) els.sentError.textContent = t(ui.sentErrorKey);
+
+  setBusyButton(els.emailSubmit, 'auth.email.submit', 'auth.email.busy', ui.authBusy && ui.authBusyAction === 'send');
+  setBusyButton(els.confirmSubmit, 'auth.confirm.submit', 'auth.confirm.busy', ui.authBusy && ui.authBusyAction === 'confirm');
+  renderResendButton();
+
+  if (els.changeEmailBtn) els.changeEmailBtn.disabled = Boolean(ui.authBusy);
+  if (els.confirmCancel) els.confirmCancel.disabled = Boolean(ui.authBusy);
+  if (els.gateRetryBtn) els.gateRetryBtn.disabled = Boolean(ui.authBusy);
+  if (els.gateSignOutBtn) els.gateSignOutBtn.disabled = Boolean(ui.authBusy);
+  if (els.gateBackBtn) els.gateBackBtn.disabled = Boolean(ui.authBusy);
+}
+
+function focusGateControl() {
+  if (!ui.gateOpen) return;
+  const step = ui.gateStep;
+  let target = null;
+  if (step === 'email') target = els.emailInput;
+  else if (step === 'confirm') target = ui.confirmErrorKey ? null : els.confirmEmail;
+  else if (step === 'sent') target = els.sentStep;
+  else if (step === 'error') {
+    const info = ui.gateError || {};
+    target = info.retry ? els.gateRetryBtn : info.signOut ? els.gateSignOutBtn : info.back ? els.gateBackBtn : els.gateErrorStep;
+  }
+  if (!target || target.hidden) return;
+  try {
+    target.focus({ preventScroll: true });
+  } catch (err) {
+    // Focusing is best-effort.
+  }
+}
+
+function focusGateSoon(step) {
+  window.setTimeout(() => {
+    if (ui.gateOpen && ui.gateStep === step) focusGateControl();
+  }, 40);
+}
+
+function openGate() {
+  if (ui.gateOpen) return;
+  closeAllToasts();
+  for (const dialog of els.modals) closeModal(dialog);
+  document.body.classList.remove('no-scroll');
+  ui.gateOpen = true;
+  document.body.classList.add('auth-active');
+  els.authGate.hidden = false;
+  els.app.inert = true;
+}
+
+function hideAuthGate() {
+  ui.gateOpen = false;
+  ui.gateError = null;
+  stopResendTimer();
+  clearGateErrors();
+  if (els.authGate) els.authGate.hidden = true;
+  document.body.classList.remove('auth-active');
+  if (els.app) els.app.inert = false;
+}
+
+function showGateLoading(titleKey, textKey) {
+  openGate();
+  ui.gateLoading = { titleKey, textKey };
+  ui.gateStep = 'loading';
+  renderGate();
+}
+
+function showGateEmail(options = {}) {
+  const { prefill = null, focus = true } = options;
+  openGate();
+  stopResendTimer();
+  clearGateErrors();
+  ui.gateError = null;
+  if (prefill !== null) els.emailInput.value = prefill;
+  ui.gateStep = 'email';
+  renderGate();
+  renderLanguageControls();
+  if (focus) focusGateSoon('email');
+}
+
+function showGateConfirm(options = {}) {
+  const { email = null } = options;
+  openGate();
+  clearGateErrors();
+  ui.gateError = null;
+  if (email !== null) els.confirmEmail.value = email;
+  ui.gateStep = 'confirm';
+  renderGate();
+  renderLanguageControls();
+  focusGateSoon('confirm');
+}
+
+function showGateError(config) {
+  openGate();
+  stopResendTimer();
+  ui.gateError = {
+    titleKey: config.titleKey || 'auth.error.generic.title',
+    textKey: config.textKey || 'auth.error.generic.body',
+    retry: config.retry || null,
+    signOut: Boolean(config.signOut),
+    back: Boolean(config.back),
+  };
+  ui.gateStep = 'error';
+  renderGate();
+  renderLanguageControls();
+  focusGateSoon('error');
+}
+
+/* ---------- Resend cooldown ---------- */
+
+function stopResendTimer() {
+  if (ui.resendTimer) {
+    window.clearInterval(ui.resendTimer);
+    ui.resendTimer = null;
+  }
+}
+
+function startResendTimer() {
+  stopResendTimer();
+  ui.resendTimer = window.setInterval(() => {
+    if (!ui.gateOpen || ui.gateStep !== 'sent') {
+      stopResendTimer();
+      return;
+    }
+    renderResendButton();
+  }, 500);
+}
+
+/* ---------- Email-link sign-in flow ---------- */
+
+function detachAuthListener() {
+  if (!ui.unsubscribeAuth) return;
+  try {
+    ui.unsubscribeAuth();
+  } catch (err) {
+    // Listener teardown is best-effort.
+  }
+  ui.unsubscribeAuth = null;
+}
+
+/** Clears every bit of transient gate/auth state and stops board listeners. */
+function resetGateAuthState() {
+  ui.boardGeneration += 1;
+  CloudSync.close();
+  deactivateAccount();
+  closeTierOverlayNow();
+  detachAuthListener();
+  ui.bootToken += 1;
+  ui.booted = false;
+  ui.authReady = false;
+  ui.link = null;
+  stopResendTimer();
+  clearGateErrors();
+  ui.gateError = null;
+  ui.authBusy = false;
+  ui.authBusyAction = null;
+  ui.signOutBusy = false;
+  ui.pendingEmail = '';
+  ui.pendingSentAt = 0;
+  ui.pendingSignOutToast = false;
+  ui.syncErrorKey = null;
+  renderSyncBanner();
+}
+
+function bootErrorConfig(error) {
+  const key = Cloud.errorKey(error, 'auth');
+  const code = Cloud.errorCode(error);
+  const retry = code === 'config/missing' || code === 'config/file-protocol' ? null : 'boot';
+  return { titleKey: `${key}.title`, textKey: `${key}.body`, retry, signOut: false, back: false };
+}
+
+/** Initializes the Firebase SDK, then routes to a pending link, a session, or the gate. */
+async function bootAuth() {
+  resetGateAuthState();
+  const token = ui.bootToken;
+  showGateLoading('auth.loading.session.title', 'auth.loading.session.text');
+  renderLanguageControls();
+
+  try {
+    await Cloud.init();
+  } catch (error) {
+    if (token !== ui.bootToken) return;
+    showGateError(bootErrorConfig(error));
+    return;
+  }
+  if (token !== ui.bootToken) return;
+
+  Cloud.setLanguage(currentLang);
+  const href = window.location.href;
+
+  if (Cloud.isEmailLink(href)) {
+    // The link flow owns routing until it succeeds, fails, or is cancelled.
+    ui.authReady = true;
+    ui.unsubscribeAuth = Cloud.onAuthStateChanged((user) => {
+      if (token === ui.bootToken) handleAuthState(user);
+    });
+    ui.booted = true;
+    startEmailLink(href);
+    return;
+  }
+
+  ui.authReady = false;
+  ui.unsubscribeAuth = Cloud.onAuthStateChanged((user) => {
+    if (token !== ui.bootToken) return;
+    if (!ui.authReady) {
+      ui.authReady = true;
+      if (ui.link) return;
+      const account = user ? Cloud.toAccount(user) : null;
+      if (account) openBoard(account);
+      else showGateEmail();
+      return;
+    }
+    handleAuthState(user);
+  });
+  ui.booted = true;
+}
+
+/**
+ * Persistent auth listener. The initial post-boot callback is handled by
+ * bootAuth; this only deals with later changes (sign-out in another tab,
+ * account switch, token refresh).
+ */
+function handleAuthState(user) {
+  if (ui.link) return;
+
+  if (user) {
+    const account = Cloud.toAccount(user);
+    if (!account) return;
+    if (activeAccount && activeAccount.uid === account.uid) {
+      if (!ui.gateOpen) return;
+      if (ui.gateStep === 'loading' || ui.gateStep === 'error') return;
+    }
+    openBoard(account);
+    return;
+  }
+
+  if (!activeAccount && ui.gateOpen) {
+    // Signed-out callback while the gate is already up. Nothing to tear down
+    // for the email/sent/confirm steps or a link error that is being shown.
+    // Only a stale board-error state (its session has ended) falls back to
+    // the email form.
+    const info = ui.gateError || {};
+    if (ui.gateStep === 'error' && (info.retry === 'board' || info.retry === 'signout')) {
+      signedOutToGate();
+    }
+    return;
+  }
+  signedOutToGate();
+}
+
+function startEmailLink(href) {
+  ui.link = { href };
+  const stored = Cloud.getStoredEmail();
+
+  if (!stored) {
+    // Different device/browser: ask for the email that received the link.
+    showGateConfirm({ email: '' });
+    return;
+  }
+
+  showGateLoading('auth.loading.link.title', 'auth.loading.link.text');
+  completeEmailLink(stored, href);
+}
+
+async function completeEmailLink(email, href) {
+  if (!ui.link || ui.link.href !== href) return;
+  try {
+    const result = await Cloud.completeSignInLink(email, href);
+    if (!ui.link || ui.link.href !== href) return;
+    finishEmailLink(result);
+  } catch (error) {
+    if (!ui.link || ui.link.href !== href) return;
+    const key = Cloud.errorKey(error, 'auth');
+
+    if (key === 'auth.error.linkEmail') {
+      // Remembered email doesn't match this link (shared browser, newer link
+      // requested elsewhere). Ask for the address that actually received it.
+      showGateConfirm({ email: '' });
+      showGateFieldError('confirm', 'auth.error.linkEmail');
+      return;
+    }
+
+    const retryable = key === 'auth.error.network' || key === 'auth.error.generic' || key === 'auth.error.sdkLoad';
+    if (!retryable) {
+      ui.link = null;
+      Cloud.stripAuthParams();
+    }
+    showGateError({
+      titleKey: `${key}.title`,
+      textKey: `${key}.body`,
+      retry: retryable ? 'link' : null,
+      signOut: false,
+      back: true,
+    });
+  }
+}
+
+function finishEmailLink(result) {
+  const account = result && result.user ? Cloud.toAccount(result.user) : null;
+  if (!account) {
+    ui.link = null;
+    Cloud.stripAuthParams();
+    showGateError({
+      titleKey: 'auth.error.generic.title',
+      textKey: 'auth.error.generic.body',
+      retry: 'boot',
+      signOut: false,
+      back: false,
+    });
+    return;
+  }
+
+  ui.link = null;
+  Cloud.stripAuthParams();
+  Cloud.clearStoredEmail();
+  ui.pendingEmail = '';
+  ui.pendingSentAt = 0;
+  stopResendTimer();
+  clearGateErrors();
+  openBoard(account, { welcome: result.isNewUser ? 'signup' : 'login' });
+}
+
+/** Returns from the confirm/cancel/error gate states to the email form. */
+function handleGateBack() {
+  if (ui.authBusy || ui.signOutBusy) return;
+  stopResendTimer();
+  if (ui.link) {
+    ui.link = null;
+    Cloud.stripAuthParams();
+  }
+  clearGateErrors();
+  ui.gateError = null;
+
+  const current = Cloud.getCurrentUser();
+  if (current) {
+    const account = Cloud.toAccount(current);
+    if (account) {
+      openBoard(account);
+      return;
+    }
+  }
+  showGateEmail({ prefill: ui.pendingEmail || els.emailInput.value.trim() });
+}
+
+async function handleEmailSubmit() {
+  if (ui.authBusy) return;
+  clearGateErrors();
+
+  const email = Cloud.normalizeEmail(els.emailInput.value);
+  if (!Cloud.isValidEmail(email)) {
+    showGateFieldError('email', 'auth.error.email');
+    return;
+  }
+
+  ui.authBusy = true;
+  ui.authBusyAction = 'send';
+  renderGate();
+
+  try {
+    await Cloud.sendSignInLink(email);
+  } catch (error) {
+    ui.authBusy = false;
+    ui.authBusyAction = null;
+    renderGate();
+    const key = Cloud.errorKey(error, 'auth');
+    showGateError({
+      titleKey: `${key}.title`,
+      textKey: `${key}.body`,
+      retry: key === 'auth.error.rateLimited' ? null : 'email',
+      signOut: false,
+      back: key === 'auth.error.rateLimited',
+    });
+    return;
+  }
+
+  ui.authBusy = false;
+  ui.authBusyAction = null;
+  ui.pendingEmail = email;
+  ui.pendingSentAt = Date.now();
+  clearGateErrors();
+  ui.gateError = null;
+  els.emailInput.value = email;
+  ui.gateStep = 'sent';
+  renderGate();
+  startResendTimer();
+  focusGateSoon('sent');
+}
+
+async function handleResend() {
+  if (ui.authBusy) return;
+  const email = ui.pendingEmail;
+  if (!Cloud.isValidEmail(email)) {
+    showGateEmail({ prefill: '' });
+    return;
+  }
+  if (resendSecondsLeft() > 0) return;
+
+  clearGateErrors();
+  ui.authBusy = true;
+  ui.authBusyAction = 'resend';
+  renderGate();
+
+  try {
+    await Cloud.sendSignInLink(email);
+  } catch (error) {
+    ui.authBusy = false;
+    ui.authBusyAction = null;
+    renderGate();
+    const key = Cloud.errorKey(error, 'auth');
+    showGateFieldError('sent', key === 'auth.error.rateLimited' ? 'auth.error.rateLimitedPlain' : 'auth.error.sendFailed');
+    return;
+  }
+
+  ui.authBusy = false;
+  ui.authBusyAction = null;
+  ui.pendingSentAt = Date.now();
+  renderGate();
+  startResendTimer();
+  announce(t('auth.sent.resent'));
+  focusGateSoon('sent');
+}
+
+function handleChangeEmail() {
+  if (ui.authBusy) return;
+  stopResendTimer();
+  ui.pendingEmail = '';
+  ui.pendingSentAt = 0;
+  clearGateErrors();
+  showGateEmail({ prefill: els.emailInput.value.trim() });
+}
+
+async function handleConfirmSubmit() {
+  if (ui.authBusy) return;
+  clearGateErrors();
+
+  const href = ui.link && ui.link.href;
+  if (!href) {
+    showGateError({
+      titleKey: 'auth.error.missing.title',
+      textKey: 'auth.error.missing.body',
+      retry: 'boot',
+      signOut: false,
+      back: false,
+    });
+    return;
+  }
+
+  const email = Cloud.normalizeEmail(els.confirmEmail.value);
+  if (!Cloud.isValidEmail(email)) {
+    showGateFieldError('confirm', 'auth.error.email');
+    return;
+  }
+
+  ui.authBusy = true;
+  ui.authBusyAction = 'confirm';
+  ui.confirmErrorKey = null;
+  if (els.confirmError) els.confirmError.hidden = true;
+  els.confirmEmail.classList.remove('is-invalid');
+  renderGate();
+
+  try {
+    const result = await Cloud.completeSignInLink(email, href);
+    if (!ui.link || ui.link.href !== href) return;
+    ui.authBusy = false;
+    ui.authBusyAction = null;
+    finishEmailLink(result);
+  } catch (error) {
+    if (!ui.link || ui.link.href !== href) return;
+    ui.authBusy = false;
+    ui.authBusyAction = null;
+    const key = Cloud.errorKey(error, 'auth');
+
+    if (key === 'auth.error.linkEmail') {
+      renderGate();
+      showGateFieldError('confirm', 'auth.error.linkEmail');
+      return;
+    }
+
+    const retryable = key === 'auth.error.network' || key === 'auth.error.generic' || key === 'auth.error.sdkLoad';
+    if (!retryable) {
+      ui.link = null;
+      Cloud.stripAuthParams();
+    }
+    showGateError({
+      titleKey: `${key}.title`,
+      textKey: `${key}.body`,
+      retry: retryable ? 'confirm' : null,
+      signOut: false,
+      back: true,
+    });
+  }
+}
+
+function handleGateRetry() {
+  if (ui.authBusy || ui.signOutBusy) return;
+  const info = ui.gateError;
+  if (!info || !info.retry) return;
+
+  if (info.retry === 'email') {
+    showGateEmail({ prefill: ui.pendingEmail || els.emailInput.value.trim() });
+  } else if (info.retry === 'confirm') {
+    openGate();
+    ui.gateError = null;
+    ui.gateStep = 'confirm';
+    renderGate();
+    handleConfirmSubmit();
+  } else if (info.retry === 'link') {
+    const href = ui.link && ui.link.href;
+    if (href) startEmailLink(href);
+    else bootAuth();
+  } else if (info.retry === 'board') {
+    retryBoard();
+  } else if (info.retry === 'signout') {
+    handleSignOut({ toast: false });
+  } else {
+    bootAuth();
+  }
+}
+
+/* ---------- Sign-out ---------- */
+
+async function handleSignOut(options = {}) {
+  if (ui.signOutBusy || ui.authBusy) return;
+  const fromGate = ui.gateOpen;
+  ui.signOutBusy = true;
+  if (fromGate) {
+    ui.authBusy = true;
+    ui.authBusyAction = 'signout';
+    renderGate();
+  } else {
+    ui.pendingSignOutToast = Boolean(options.toast);
+    if (els.signOutBtn) els.signOutBtn.disabled = true;
+    if (els.accountLogoutBtn) els.accountLogoutBtn.disabled = true;
+  }
+
+  try {
+    await Cloud.signOutUser();
+  } catch (error) {
+    ui.pendingSignOutToast = false;
+    ui.signOutBusy = false;
+    if (fromGate) {
+      ui.authBusy = false;
+      ui.authBusyAction = null;
+      showGateError({
+        titleKey: 'auth.error.signOut.title',
+        textKey: 'auth.error.signOut.body',
+        retry: 'signout',
+        signOut: true,
+        back: false,
+      });
+    } else {
+      if (els.signOutBtn) els.signOutBtn.disabled = false;
+      if (els.accountLogoutBtn) els.accountLogoutBtn.disabled = false;
+      showToast(t('toast.signOutFailed'), { icon: 'i-flag', duration: 5200 });
+      announce(t('toast.signOutFailed'));
+    }
+    return;
+  }
+
+  ui.signOutBusy = false;
+  if (fromGate) {
+    ui.authBusy = false;
+    ui.authBusyAction = null;
+    if (ui.gateStep === 'error') renderGate();
+  } else {
+    if (els.signOutBtn) els.signOutBtn.disabled = false;
+    if (els.accountLogoutBtn) els.accountLogoutBtn.disabled = false;
+  }
+}
+
+/** Shows the gate after the auth listener reports a signed-out state. */
+function signedOutToGate() {
+  const showToastAfter = ui.pendingSignOutToast;
+  ui.boardGeneration += 1;
+  CloudSync.close();
+  deactivateAccount();
+  closeTierOverlayNow();
+  closeAllToasts();
+  ui.filter = 'open';
+  ui.editingId = null;
+  ui.newIds.clear();
+  els.captureInput.value = '';
+  updatePreview();
+  ui.syncErrorKey = null;
+  ui.syncPending = 0;
+
+  ui.link = null;
+  ui.pendingEmail = '';
+  ui.pendingSentAt = 0;
+  stopResendTimer();
+  clearGateErrors();
+  ui.gateError = null;
+  ui.authBusy = false;
+  ui.authBusyAction = null;
+  ui.signOutBusy = false;
+  ui.pendingSignOutToast = false;
+
+  showGateEmail({ prefill: '', focus: true });
+  if (showToastAfter) {
+    showToast(t('toast.loggedOut'), { icon: 'i-check', duration: 4400 });
+    announce(t('toast.loggedOut'));
+  }
+}
+
+function openAccountModal() {
+  if (!activeAccount) return;
+  renderAccountUi();
+  openModal(els.accountModal);
+}
+
+/* ==========================================================================
+   CLOUD BOARD — Firestore load / live updates / sync banner / legacy import
+   ========================================================================== */
+
+function resetBoardUi() {
+  closeAllToasts();
+  ui.filter = 'open';
+  ui.editingId = null;
+  ui.newIds.clear();
+  closeTierOverlayNow();
+  els.captureInput.value = '';
+  if (els.lockerModal && els.lockerModal.open) closeModal(els.lockerModal);
+  updatePreview();
+}
+
+function renderSyncBanner() {
+  if (!els.syncBanner) return;
+  const show = !ui.gateOpen && Boolean(activeAccount) && Boolean(ui.syncErrorKey);
+  els.syncBanner.hidden = !show;
+  if (!show) return;
+  els.syncBannerText.textContent = `${t('sync.error.heading')} ${t(ui.syncErrorKey)}`;
+}
+
+function boardErrorKey(error) {
+  const code = Cloud.errorCode(error);
+  if (code === 'permission-denied') return 'board.error.permission';
+  if (code === 'unauthenticated') return 'board.error.auth';
+  if (code === 'unavailable' || code === 'deadline-exceeded' || code === 'cancelled' || code === 'network-request-failed') {
+    return 'board.error.network';
+  }
+  return 'board.error.generic';
+}
+
+function showBoardError(error) {
+  const textKey = boardErrorKey(error);
+  showGateError({
+    titleKey: 'board.error.title',
+    textKey,
+    retry: textKey === 'board.error.auth' ? null : 'board',
+    signOut: true,
+    back: false,
+  });
+}
+
+function retryBoard() {
+  if (!activeAccount) {
+    bootAuth();
+    return;
+  }
+  showGateLoading('auth.loading.board.title', 'auth.loading.board.text');
+  CloudSync.retryInitial();
+}
+
+/** Opens (or replaces) the live Firestore board for a signed-in account. */
+function openBoard(account, options = {}) {
+  ui.boardGeneration += 1;
+  const generation = ui.boardGeneration;
+  const boardOptions = { ...options };
+  if (typeof boardOptions.welcome !== 'string') boardOptions.welcome = null;
+
+  resetBoardUi();
+  activateAccount(account);
+  ui.lastDayKey = dateKey();
+  ui.syncErrorKey = null;
+  ui.syncPending = 0;
+  ui.legacy = null;
+  ui.legacyImported = false;
+  ui.importBusy = false;
+
+  showGateLoading('auth.loading.board.title', 'auth.loading.board.text');
+
+  CloudSync.open(account.uid, {
+    onBoardReady(payload) {
+      if (generation !== ui.boardGeneration) return;
+      boardReady(account, payload, boardOptions);
+    },
+    onMeta(meta) {
+      if (generation !== ui.boardGeneration || ui.gateOpen || !meta) return;
+      applyRemoteMeta(meta);
+      renderAll();
+    },
+    onTodos(todos) {
+      if (generation !== ui.boardGeneration || ui.gateOpen) return;
+      applyRemoteTodos(todos);
+      renderAll();
+    },
+    onFatal(error) {
+      if (generation !== ui.boardGeneration) return;
+      showBoardError(error);
+    },
+    onStatus(status) {
+      if (generation !== ui.boardGeneration) return;
+      ui.syncPending = status ? status.pending : 0;
+      ui.syncErrorKey = status && status.error ? Cloud.errorKey(status.error, 'sync') : null;
+      renderSyncBanner();
+    },
+  });
+}
+
+function boardReady(account, payload, options) {
+  const wasEmpty = !payload.metaExists && (!payload.todos || payload.todos.length === 0);
+
+  loadRemoteBoard(payload.meta, payload.todos);
+  // Day / season rollover is applied against the cloud board before CloudSync
+  // becomes active (saveState inside is a no-op); begin() then writes the diff.
+  const info = ensureCurrentDay();
+  CloudSync.begin(state, { metaDirty: !payload.metaExists });
+
+  hideAuthGate();
+  resetBoardUi();
+  ui.lastDayKey = dateKey();
+  renderAll();
+  renderSyncBanner();
+
+  const name = escapeHtml(accountHandle(account));
+  if (options.imported) {
+    // handled by handleImportConfirm
+  } else if (options.welcome === 'signup') {
+    showToast(t('toast.welcome', { name }), { icon: 'i-spark', duration: 4800 });
+  } else if (options.welcome === 'login') {
+    showToast(t('toast.welcomeBack', { name }), { icon: 'i-check', duration: 4200 });
+  }
+
+  if (info.seasonRolled) {
+    showToast(t('reset.toastPass', { season: padNum(state.seasonNumber) }), { icon: 'i-spark', duration: 6200 });
+    announce(t('reset.announceRolled', { season: padNum(state.seasonNumber) }));
+  } else if (info.newDay && !wasEmpty) {
+    showToast(t('newday.toast'), { icon: 'i-spark', duration: 4800 });
+    announce(t('newday.announce'));
+  }
+
+  maybeOfferLegacyImport(account);
+  window.setTimeout(() => focusCapture({ preventScroll: true }), 50);
+}
+
+/* ---------- Optional one-time import of the old local-only board ---------- */
+
+/** True once this browser has dismissed or completed the one-time import offer. */
+function legacyOfferDone() {
+  try {
+    return window.localStorage.getItem(LEGACY_OFFER_KEY) === '1';
+  } catch (err) {
+    return false;
+  }
+}
+
+function markLegacyOfferDone() {
+  try {
+    window.localStorage.setItem(LEGACY_OFFER_KEY, '1');
+  } catch (err) {
+    // Local storage is optional; the board itself is already safe in Firestore.
+  }
+}
+
+/** Reads the pre-Firebase local board (read-only). Returns null when absent/empty. */
+function legacySnapshot() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const clean = sanitizeState(parsed);
+    const hasData = clean.tasks.length > 0 || clean.totalXp > 0 || clean.stats.completed > 0 || clean.stats.streak > 0;
+    return hasData ? clean : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function renderLegacyOffer() {
+  if (!ui.legacy || !els.importSummary) return;
+  const legacy = ui.legacy.legacy;
+  els.importSummary.textContent = tp('legacy.summary', legacy.tasks.length, {
+    count: toLocaleDigits(legacy.tasks.length),
+    xp: formatNumber(legacy.totalXp),
+  });
+}
+
+function isBoardEmpty() {
+  return state.tasks.length === 0
+    && state.totalXp === 0
+    && state.stats.completed === 0
+    && state.stats.streak === 0;
+}
+
+function maybeOfferLegacyImport(account) {
+  if (ui.legacy || legacyOfferDone() || !isBoardEmpty()) return;
+  const legacy = legacySnapshot();
+  if (!legacy) return;
+  ui.legacy = { legacy, account };
+  ui.legacyImported = false;
+  renderLegacyOffer();
+  openModal(els.importModal);
+}
+
+function handleImportClosed() {
+  ui.importBusy = false;
+  ui.legacy = null;
+  if (!ui.legacyImported) markLegacyOfferDone();
+  ui.legacyImported = false;
+  const btn = els.importConfirmBtn;
+  if (btn) {
+    btn.disabled = false;
+    btn.dataset.i18n = 'legacy.import';
+    const label = btn.querySelector('span');
+    if (label) label.textContent = t('legacy.import');
+  }
+  window.setTimeout(() => {
+    if (!document.querySelector('dialog[open]') && activeAccount) focusCapture({ preventScroll: true });
+  }, 30);
+}
+
+function handleImportConfirm() {
+  if (ui.importBusy || !ui.legacy) return;
+  const { legacy, account } = ui.legacy;
+  if (!activeAccount || activeAccount.uid !== account.uid || !CloudSync.isActive() || ui.gateOpen) {
+    closeModal(els.importModal);
+    return;
+  }
+
+  const legacyCount = legacy.tasks.length;
+  const legacyXp = legacy.totalXp;
+
+  ui.importBusy = true;
+  els.importConfirmBtn.disabled = true;
+  els.importConfirmBtn.dataset.i18n = 'legacy.importing';
+  const label = els.importConfirmBtn.querySelector('span');
+  if (label) label.textContent = t('legacy.importing');
+
+  // The legacy board joins this account's current season (so an old
+  // seasonStart can't trigger an immediate rollover and wipe the import).
+  state = sanitizeState({
+    ...legacy,
+    seasonNumber: state.seasonNumber,
+    seasonStart: state.seasonStart,
+    tasks: legacy.tasks,
+  });
+  ensureCurrentDay();
+  saveState();
+  ensureCurrentDay(); // no-op unless the legacy daily belonged to another day
+
+  // One-time offer: remember it on this browser so deleting everything later
+  // (or a fresh sign-in) never nags about the same old local board again.
+  markLegacyOfferDone();
+  ui.legacyImported = true;
+  resetBoardUi();
+  renderAll();
+  renderSyncBanner();
+  closeModal(els.importModal);
+
+  const message = tp('legacy.toast', legacyCount, {
+    count: toLocaleDigits(legacyCount),
+    xp: formatNumber(legacyXp),
+  });
+  showToast(message, { icon: 'i-spark', duration: 6200 });
+  announce(message);
+}
+
+/* ==========================================================================
+   LANGUAGE
+   ========================================================================== */
+
+/** Re-renders every dynamic surface after the language (or dir) changed. */
+function refreshUiForLanguage() {
+  syncCapturePlaceholder();
+  updatePreview();
+  Cloud.setLanguage(currentLang);
+
+  if (ui.gateOpen) {
+    renderGate();
+    renderLanguageControls();
+    return;
+  }
+
+  if (!activeAccount) return;
+  renderAll();
+  renderSyncBanner();
+  renderLegacyOffer();
+  if (els.lockerModal.open) renderLocker();
+  if (els.accountModal.open) renderAccountUi();
+}
+
+function handleLanguageChange(lang) {
+  if (!SUPPORTED_LANGS.includes(lang) || lang === currentLang) return;
+  setLanguage(lang);
+  refreshUiForLanguage();
+  if (ui.gateOpen) announce(t('lang.changed'));
+}
+
+/* ==========================================================================
+   EVENTS
+   ========================================================================== */
+
+function bindAuthEvents() {
+  els.emailForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    handleEmailSubmit();
+  });
+  els.confirmForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    handleConfirmSubmit();
+  });
+  els.resendBtn.addEventListener('click', handleResend);
+  els.changeEmailBtn.addEventListener('click', handleChangeEmail);
+  els.confirmCancel.addEventListener('click', handleGateBack);
+  els.gateRetryBtn.addEventListener('click', handleGateRetry);
+  els.gateBackBtn.addEventListener('click', handleGateBack);
+  els.gateSignOutBtn.addEventListener('click', () => handleSignOut({ toast: false }));
+
+  const bindClearOnInput = (input, which) => {
+    if (!input) return;
+    input.addEventListener('input', () => {
+      input.classList.remove('is-invalid');
+      const errorEl = which === 'confirm' ? els.confirmError : els.emailError;
+      if (which === 'confirm') ui.confirmErrorKey = null;
+      else ui.emailErrorKey = null;
+      if (errorEl) {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
+    });
+  };
+  bindClearOnInput(els.emailInput, 'email');
+  bindClearOnInput(els.confirmEmail, 'confirm');
+
+  els.langBtns.forEach((btn) => {
+    btn.addEventListener('click', () => handleLanguageChange(btn.dataset.setLang));
+  });
+  els.langToggle.addEventListener('click', () => {
+    handleLanguageChange(currentLang === 'fa' ? 'en' : 'fa');
+  });
+
+  els.accountBtn.addEventListener('click', openAccountModal);
+  els.signOutBtn.addEventListener('click', () => handleSignOut({ toast: true }));
+  els.accountLogoutBtn.addEventListener('click', () => {
+    closeModal(els.accountModal);
+    handleSignOut({ toast: true });
+  });
+
+  els.syncRetryBtn.addEventListener('click', () => {
+    CloudSync.retry();
+  });
+  els.importConfirmBtn.addEventListener('click', handleImportConfirm);
+}
 
 function bindEvents() {
   // Brand → jump back to capture
@@ -667,7 +1770,7 @@ function bindEvents() {
         li.classList.add(`p-${newPriority}`);
       }
       const label = priorityBtn.closest('.edit-form')?.querySelector('.edit-label');
-      if (label) label.textContent = `EDIT QUEST · ${newPriority === 'high' ? 'BOSS' : newPriority === 'medium' ? 'MAIN' : 'SIDE'}`;
+      if (label) label.textContent = t('task.editLabel', { priority: priorityShort(newPriority).toUpperCase() });
       return;
     }
 
@@ -729,6 +1832,7 @@ function bindEvents() {
   els.soundSwitch.addEventListener('click', toggleSound);
   els.menuBtn.addEventListener('click', () => {
     renderSoundControls();
+    renderLanguageControls();
     openModal(els.menuModal);
   });
   els.openLocker.addEventListener('click', () => {
@@ -745,7 +1849,7 @@ function bindEvents() {
         renderAll();
         renderLocker();
         GameAudio.play('save');
-        announce(`Title equipped: ${result.title.name}.`);
+        announce(t('toast.titleEquipped', { name: titleName(result.title) }));
         const refreshed = els.titleOptions.querySelector(`[data-title-id="${result.title.id}"]`);
         if (refreshed) refreshed.focus({ preventScroll: true });
       }
@@ -759,7 +1863,7 @@ function bindEvents() {
         renderAll();
         renderLocker();
         GameAudio.play('add');
-        announce(`Theme equipped: ${result.theme.name}.`);
+        announce(t('toast.themeEquipped', { name: themeName(result.theme) }));
         const refreshed = els.themeOptions.querySelector(`[data-theme-id="${result.theme.id}"]`);
         if (refreshed) refreshed.focus({ preventScroll: true });
       }
@@ -778,9 +1882,10 @@ function bindEvents() {
       if (!document.querySelector('dialog[open]')) document.body.classList.remove('no-scroll');
       if (dialog === els.confirmModal && !ui.skipConfirmFocus) {
         window.setTimeout(() => {
-          if (!document.querySelector('dialog[open]')) els.menuBtn.focus({ preventScroll: true });
+          if (!document.querySelector('dialog[open]') && !ui.gateOpen) els.menuBtn.focus({ preventScroll: true });
         }, 0);
       }
+      if (dialog === els.importModal) handleImportClosed();
       ui.skipConfirmFocus = false;
     });
   });
@@ -808,6 +1913,7 @@ function bindEvents() {
     }
 
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (ui.gateOpen) return;
       const target = event.target;
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (typing) return;
@@ -821,6 +1927,8 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) tick();
   });
+
+  bindAuthEvents();
 }
 
 /* ---------- Boot ---------- */
@@ -832,22 +1940,8 @@ function init() {
     mobilePlaceholder.addEventListener('change', syncCapturePlaceholder);
   }
   bindEvents();
-
-  const loadInfo = loadState();
-  ui.lastDayKey = dateKey();
-
-  renderAll();
-  updateClock();
-
-  if (!storageAvailable) {
-    showToast('Local saving is blocked in this browser, so progress won’t survive a refresh.', { icon: 'i-flag', duration: 7000 });
-  } else if (loadInfo.seasonRolled) {
-    showToast(`Season ${pad2(state.seasonNumber)} is live. Fresh pass, same grind.`, { icon: 'i-spark', duration: 6200 });
-  } else if (loadInfo.newDay && !loadInfo.isFirstRun) {
-    showToast('New day. Fresh daily quests are in.', { icon: 'i-spark', duration: 4800 });
-  }
-
-  focusCapture({ preventScroll: true });
+  renderLanguageControls();
+  bootAuth();
   window.setInterval(tick, 1000);
 }
 
@@ -856,3 +1950,4 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+

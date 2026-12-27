@@ -42,6 +42,7 @@ const els = {
   tierCap: document.getElementById('tierCap'),
   tierNumber: document.getElementById('tierNumber'),
   playerTitle: document.getElementById('playerTitle'),
+  playerHandle: document.getElementById('playerHandle'),
   xpNow: document.getElementById('xpNow'),
   xpGoal: document.getElementById('xpGoal'),
   xpNext: document.getElementById('xpNext'),
@@ -79,6 +80,57 @@ const els = {
   confirmReset: document.getElementById('confirmReset'),
   announcer: document.getElementById('announcer'),
   modals: Array.from(document.querySelectorAll('dialog.modal')),
+
+  /* Account / language chrome */
+  accountBtn: document.getElementById('accountBtn'),
+  accountAvatar: document.getElementById('accountAvatar'),
+  accountName: document.getElementById('accountName'),
+  signOutBtn: document.getElementById('signOutBtn'),
+  accountModal: document.getElementById('accountModal'),
+  accountAvatarLg: document.getElementById('accountAvatarLg'),
+  accountUsername: document.getElementById('accountUsername'),
+  accountEmail: document.getElementById('accountEmail'),
+  accountSince: document.getElementById('accountSince'),
+  accountLogoutBtn: document.getElementById('accountLogoutBtn'),
+  accountCloseBtn: document.getElementById('accountCloseBtn'),
+  langToggle: document.getElementById('langToggle'),
+  langToggleLabel: document.getElementById('langToggleLabel'),
+  langBtns: Array.from(document.querySelectorAll('[data-set-lang]')),
+
+  /* Sync banner + optional legacy import */
+  syncBanner: document.getElementById('syncBanner'),
+  syncBannerText: document.getElementById('syncBannerText'),
+  syncRetryBtn: document.getElementById('syncRetryBtn'),
+  importModal: document.getElementById('importModal'),
+  importSummary: document.getElementById('importSummary'),
+  importConfirmBtn: document.getElementById('importConfirmBtn'),
+
+  /* Auth gate */
+  authGate: document.getElementById('authGate'),
+  authLoadingStep: document.getElementById('authLoadingStep'),
+  authLoadingTitle: document.getElementById('authLoadingTitle'),
+  authLoadingText: document.getElementById('authLoadingText'),
+  emailForm: document.getElementById('emailForm'),
+  emailInput: document.getElementById('emailInput'),
+  emailHint: document.getElementById('emailHint'),
+  emailError: document.getElementById('emailError'),
+  emailSubmit: document.getElementById('emailSubmit'),
+  sentStep: document.getElementById('sentStep'),
+  sentText: document.getElementById('sentText'),
+  sentError: document.getElementById('sentError'),
+  resendBtn: document.getElementById('resendBtn'),
+  changeEmailBtn: document.getElementById('changeEmailBtn'),
+  confirmForm: document.getElementById('confirmForm'),
+  confirmEmail: document.getElementById('confirmEmail'),
+  confirmError: document.getElementById('confirmError'),
+  confirmSubmit: document.getElementById('confirmSubmit'),
+  confirmCancel: document.getElementById('confirmCancel'),
+  gateErrorStep: document.getElementById('gateErrorStep'),
+  gateErrorTitle: document.getElementById('gateErrorTitle'),
+  gateErrorText: document.getElementById('gateErrorText'),
+  gateRetryBtn: document.getElementById('gateRetryBtn'),
+  gateSignOutBtn: document.getElementById('gateSignOutBtn'),
+  gateBackBtn: document.getElementById('gateBackBtn'),
 };
 
 const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -91,9 +143,58 @@ function truncate(text, max = 48) {
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 }
 
+/* ---------- Localized dates ---------- */
+
+function intlFormat(lang, options, date) {
+  const locale = lang === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US';
+  try {
+    return toLocaleDigits(new Intl.DateTimeFormat(locale, options).format(date));
+  } catch (err) {
+    const fallbackLocale = lang === 'fa' ? 'fa-IR' : 'en-US';
+    return toLocaleDigits(new Intl.DateTimeFormat(fallbackLocale, options).format(date));
+  }
+}
+
+function getDateParts(now = new Date()) {
+  if (currentLang === 'fa') {
+    const weekday = intlFormat('fa', { weekday: 'long' }, now);
+    const day = intlFormat('fa', { day: 'numeric' }, now);
+    const month = intlFormat('fa', { month: 'long' }, now);
+    const year = intlFormat('fa', { year: 'numeric' }, now);
+    return {
+      day,
+      weekdayLong: weekday,
+      weekdayShort: weekday,
+      monthYear: `${month} · ${year}`,
+      eyebrow: `${weekday} · ${day} ${month}`,
+    };
+  }
+  return {
+    day: String(now.getDate()),
+    weekdayLong: WEEKDAYS_LONG[now.getDay()],
+    weekdayShort: WEEKDAYS_SHORT[now.getDay()],
+    monthYear: `${MONTHS_SHORT[now.getMonth()]} · ${now.getFullYear()}`,
+    eyebrow: `${WEEKDAYS_SHORT[now.getDay()]} · ${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}`,
+  };
+}
+
 function formatMonthDay(dayKeyValue) {
   const date = parseDateKey(dayKeyValue);
+  if (currentLang === 'fa') {
+    return intlFormat('fa', { day: 'numeric', month: 'short' }, date);
+  }
   return `${MONTHS_SHORT[date.getMonth()]} ${date.getDate()}`;
+}
+
+function formatFullDate(timestamp) {
+  const date = new Date(timestamp || Date.now());
+  if (currentLang === 'fa') {
+    const day = intlFormat('fa', { day: 'numeric' }, date);
+    const month = intlFormat('fa', { month: 'long' }, date);
+    const year = intlFormat('fa', { year: 'numeric' }, date);
+    return `${day} ${month} ${year}`;
+  }
+  return `${MONTHS_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
 function setTheme(themeId) {
@@ -102,21 +203,24 @@ function setTheme(themeId) {
   root.setProperty('--accent', theme.accent);
   root.setProperty('--accent-rgb', theme.rgb);
   root.setProperty('--accent-ink', theme.ink);
+  document.documentElement.dataset.theme = theme.id;
 }
 
 /* ---------- Header + clock ---------- */
 
 function renderHeaderAndDates(now = new Date()) {
   const season = getSeasonInfo();
-  els.seasonNumber.textContent = season.seasonLabel;
-  els.dateDay.textContent = String(now.getDate());
-  els.dateWeekday.textContent = WEEKDAYS_LONG[now.getDay()];
-  els.dateMonth.textContent = `${MONTHS_SHORT[now.getMonth()]} · ${now.getFullYear()}`;
-  els.eyebrowDate.textContent = `${WEEKDAYS_SHORT[now.getDay()]} · ${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}`;
+  const parts = getDateParts(now);
+  els.seasonNumber.textContent = toLocaleDigits(season.seasonLabel);
+  els.dateDay.textContent = parts.day;
+  els.dateWeekday.textContent = parts.weekdayLong;
+  els.dateMonth.textContent = parts.monthYear;
+  els.eyebrowDate.textContent = parts.eyebrow;
 }
 
 function updateClock(now = new Date()) {
-  els.headerClock.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+  const time = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+  els.headerClock.textContent = toLocaleDigits(time);
 
   const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
   let secondsLeft = Math.max(0, Math.floor((nextMidnight.getTime() - now.getTime()) / 1000));
@@ -124,7 +228,7 @@ function updateClock(now = new Date()) {
   const hours = Math.floor(secondsLeft / 3600);
   const minutes = Math.floor((secondsLeft % 3600) / 60);
   const seconds = secondsLeft % 60;
-  els.resetTimer.textContent = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+  els.resetTimer.textContent = toLocaleDigits(`${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`);
 }
 
 /* ---------- Player card ---------- */
@@ -135,8 +239,8 @@ function renderPlayerCard() {
   const streakInfo = getStreakInfo();
   const title = getTitle(state.settings.titleId);
 
-  els.tierNumber.textContent = pad2(tier);
-  els.tierCap.textContent = progress.isMax ? 'MAX TIER' : 'TIER';
+  els.tierNumber.textContent = padNum(tier);
+  els.tierCap.textContent = progress.isMax ? t('player.maxTier') : t('player.tier');
   els.tierRingWrap.classList.toggle('is-max', progress.isMax);
 
   const circumference = RING_CIRCUMFERENCE;
@@ -146,57 +250,70 @@ function renderPlayerCard() {
   els.tierRingWrap.setAttribute(
     'aria-label',
     progress.isMax
-      ? `Tier ${tier} of ${MAX_TIER}. Max tier reached.`
-      : `Tier ${tier} of ${MAX_TIER}. ${Math.round(progress.percent)} percent to tier ${tier + 1}.`
+      ? t('player.tierAriaMax', { tier: toLocaleDigits(tier), max: toLocaleDigits(MAX_TIER) })
+      : t('player.tierAria', {
+        tier: toLocaleDigits(tier),
+        max: toLocaleDigits(MAX_TIER),
+        percent: toLocaleDigits(Math.round(progress.percent)),
+        next: toLocaleDigits(tier + 1),
+      })
   );
 
-  els.playerTitle.textContent = title.name.toUpperCase();
+  els.playerTitle.textContent = titleName(title).toUpperCase();
 
   if (progress.isMax) {
     els.xpNow.textContent = formatNumber(Math.min(state.totalXp, MAX_PASS_XP));
     els.xpGoal.textContent = formatNumber(MAX_PASS_XP);
-    els.xpNext.textContent = 'MAX TIER REACHED';
+    els.xpNext.textContent = t('player.maxReached');
     els.xpBarFill.style.width = '100%';
     els.xpBar.setAttribute('aria-valuemin', '0');
     els.xpBar.setAttribute('aria-valuemax', '1');
     els.xpBar.setAttribute('aria-valuenow', '1');
-    els.xpBar.setAttribute('aria-valuetext', 'Max tier reached');
+    els.xpBar.setAttribute('aria-valuetext', t('player.xpBarTextMax'));
   } else {
     els.xpNow.textContent = formatNumber(progress.xpInTier);
-    els.xpGoal.textContent = String(XP_PER_TIER);
-    els.xpNext.textContent = `${progress.remaining} XP TO TIER ${pad2(tier + 1)}`;
+    els.xpGoal.textContent = formatNumber(XP_PER_TIER);
+    els.xpNext.textContent = t('player.xpNext', { remaining: toLocaleDigits(progress.remaining), next: padNum(tier + 1) });
     els.xpBarFill.style.width = `${progress.percent}%`;
     els.xpBar.setAttribute('aria-valuemin', '0');
     els.xpBar.setAttribute('aria-valuemax', String(XP_PER_TIER));
     els.xpBar.setAttribute('aria-valuenow', String(progress.xpInTier));
-    els.xpBar.setAttribute('aria-valuetext', `${progress.xpInTier} of ${XP_PER_TIER} XP to tier ${tier + 1}`);
+    els.xpBar.setAttribute('aria-valuetext', t('player.xpBarText', {
+      now: toLocaleDigits(progress.xpInTier),
+      goal: toLocaleDigits(XP_PER_TIER),
+      next: toLocaleDigits(tier + 1),
+    }));
   }
 
-  els.streakCount.textContent = String(streakInfo.count);
-  els.bestStreak.textContent = String(Math.max(state.stats.bestStreak || 0, streakInfo.count));
+  els.streakCount.textContent = toLocaleDigits(streakInfo.count);
+  els.bestStreak.textContent = toLocaleDigits(Math.max(state.stats.bestStreak || 0, streakInfo.count));
   els.totalDone.textContent = formatNumber(state.stats.completed);
 
   els.streakStat.classList.remove('is-active', 'is-risk', 'is-cold');
   els.streakStat.classList.add(`is-${streakInfo.state}`);
   if (streakInfo.state === 'active') {
-    els.streakStat.title = 'Streak locked in for today. Keep showing up.';
+    els.streakStat.title = t('player.streakTitleActive');
   } else if (streakInfo.state === 'risk') {
-    els.streakStat.title = 'Clear one quest today to keep your streak alive.';
+    els.streakStat.title = t('player.streakTitleRisk');
   } else {
-    els.streakStat.title = 'Clear a quest to start a streak.';
+    els.streakStat.title = t('player.streakTitleCold');
   }
 
   const week = getWeekData();
-  els.weekSummary.textContent = `${week.total} CLEAR${week.total === 1 ? '' : 'S'}`;
+  els.weekSummary.textContent = tp('player.weekSummary', week.total, { count: toLocaleDigits(week.total) });
   els.weekDays.innerHTML = week.days
     .map((day) => {
       const classes = ['week-day'];
       if (day.isToday) classes.push('is-today');
       if (day.isFuture) classes.push('is-future');
       if (day.count > 0) classes.push('has-clears');
-      const marker = day.count > 0 ? (day.count > 9 ? '9+' : String(day.count)) : '';
-      return `<div class="${classes.join(' ')}" role="img" aria-label="${day.fullName}${day.isToday ? ' (today)' : ''}: ${day.count} ${day.count === 1 ? 'clear' : 'clears'}" title="${day.fullName}: ${day.count} ${day.count === 1 ? 'clear' : 'clears'}">
-        <span class="week-day-label" aria-hidden="true">${day.label}</span>
+      const marker = day.count > 0 ? toLocaleDigits(day.count > 9 ? '9+' : String(day.count)) : '';
+      const dayLabel = tp(day.isToday ? 'week.dayAriaToday' : 'week.dayAria', day.count, {
+        day: day.fullName,
+        count: toLocaleDigits(day.count),
+      });
+      return `<div class="${classes.join(' ')}" role="img" aria-label="${escapeHtml(dayLabel)}" title="${escapeHtml(dayLabel)}">
+        <span class="week-day-label" aria-hidden="true">${escapeHtml(day.label)}</span>
         <span class="week-marker" aria-hidden="true">${marker}</span>
       </div>`;
     })
@@ -215,19 +332,21 @@ function renderDailyQuests(claimIds = []) {
     if (done) classes.push('is-done');
     if (claimSet.has(quest.id)) classes.push('is-claiming');
     const reward = done
-      ? '<svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>CLAIMED'
-      : `+${quest.xp} XP`;
+      ? `<svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>${escapeHtml(t('daily.claimed'))}`
+      : `+${toLocaleDigits(quest.xp)} XP`;
+    const name = dailyName(quest);
+    const desc = dailyDesc(quest);
 
     return `<div class="${classes.join(' ')}" data-quest-id="${quest.id}">
       <span class="quest-icon" aria-hidden="true"><svg class="icon"><use href="#${icon}"></use></svg></span>
       <div class="quest-info">
-        <div class="quest-name">${escapeHtml(quest.name)}</div>
-        <div class="quest-desc">${escapeHtml(quest.desc)}</div>
+        <div class="quest-name">${escapeHtml(name)}</div>
+        <div class="quest-desc">${escapeHtml(desc)}</div>
         <div class="quest-progress">
-          <div class="qbar" role="progressbar" aria-label="${escapeHtml(quest.name)} progress" aria-valuemin="0" aria-valuemax="${quest.target}" aria-valuenow="${progress.value}">
+          <div class="qbar" role="progressbar" aria-label="${escapeHtml(t('daily.progressAria', { name }))}" aria-valuemin="0" aria-valuemax="${quest.target}" aria-valuenow="${progress.value}">
             <div class="qbar-fill" style="width:${progress.percent}%"></div>
           </div>
-          <span class="qcount">${progress.value}/${progress.target}</span>
+          <span class="qcount">${toLocaleDigits(progress.value)}/${toLocaleDigits(progress.target)}</span>
         </div>
       </div>
       <span class="quest-reward">${reward}</span>
@@ -246,10 +365,13 @@ function scrollPassToCurrent(smooth = false) {
     if (track.scrollWidth <= track.clientWidth + 4) return;
     const trackRect = track.getBoundingClientRect();
     const nodeRect = current.getBoundingClientRect();
-    const targetLeft = track.scrollLeft + (nodeRect.left - trackRect.left) - (trackRect.width - nodeRect.width) / 2;
-    const maxLeft = track.scrollWidth - track.clientWidth;
+    const max = track.scrollWidth - track.clientWidth;
+    const rtl = window.getComputedStyle(track).direction === 'rtl';
+    const target = track.scrollLeft + (nodeRect.left - trackRect.left) - (trackRect.width - nodeRect.width) / 2;
+    // RTL scroll coordinates run from -max (start/right) to 0 (end/left) in modern browsers.
+    const clamped = rtl ? Math.max(-max, Math.min(0, target)) : Math.max(0, Math.min(max, target));
     track.scrollTo({
-      left: Math.max(0, Math.min(maxLeft, targetLeft)),
+      left: clamped,
       behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
     });
   });
@@ -262,8 +384,8 @@ function renderPass(options = {}) {
   els.passXp.textContent = formatNumber(Math.min(state.totalXp, MAX_PASS_XP));
   els.passXpMax.textContent = formatNumber(MAX_PASS_XP);
   els.daysLeft.textContent = season.daysLeft === 0
-    ? 'FINAL DAY'
-    : `${season.daysLeft} DAY${season.daysLeft === 1 ? '' : 'S'} LEFT`;
+    ? t('pass.finalDay')
+    : tp('pass.daysLeft', season.daysLeft, { count: toLocaleDigits(season.daysLeft) });
 
   const nodes = [];
   for (let nodeTier = 1; nodeTier <= MAX_TIER; nodeTier += 1) {
@@ -272,12 +394,14 @@ function renderPass(options = {}) {
     const equipped = unlocked && isRewardEquipped(reward);
     const current = nodeTier === tier;
     const required = formatNumber((nodeTier - 1) * XP_PER_TIER);
+    const name = rewardName(reward);
+    const kind = rewardKind(reward);
 
     let status;
     if (!unlocked) status = `${required} XP`;
-    else if (equipped) status = 'EQUIPPED';
-    else if (nodeTier === 1) status = 'STARTER';
-    else status = 'UNLOCKED';
+    else if (equipped) status = t('pass.status.equipped');
+    else if (nodeTier === 1) status = t('pass.status.starter');
+    else status = t('pass.status.unlocked');
 
     const classes = ['pass-node'];
     if (unlocked) classes.push('is-unlocked');
@@ -285,17 +409,22 @@ function renderPass(options = {}) {
     if (equipped) classes.push('is-equipped');
 
     const ariaStatus = !unlocked
-      ? `Locked. Unlocks at ${required} XP.`
+      ? t('pass.aria.locked', { xp: required })
       : equipped
-        ? 'Unlocked and equipped.'
-        : 'Unlocked.';
-    const ariaLabel = `Tier ${nodeTier}: ${reward.name}, ${reward.kind.toLowerCase()}. ${ariaStatus}`;
+        ? t('pass.aria.equipped')
+        : t('pass.aria.unlocked');
+    const ariaLabel = t('pass.aria.label', {
+      tier: toLocaleDigits(nodeTier),
+      name,
+      kind,
+      status: ariaStatus,
+    });
 
     nodes.push(`<div class="${classes.join(' ')}" role="listitem" data-tier="${nodeTier}" aria-label="${escapeHtml(ariaLabel)}">
       <span class="pass-icon" aria-hidden="true"><svg class="icon"><use href="#${reward.icon}"></use></svg></span>
-      <span class="pass-tier" aria-hidden="true">TIER ${pad2(nodeTier)}</span>
-      <span class="pass-reward" aria-hidden="true">${escapeHtml(reward.name)}</span>
-      <span class="pass-kind" aria-hidden="true">${status}</span>
+      <span class="pass-tier" aria-hidden="true">${escapeHtml(t('pass.tier', { tier: padNum(nodeTier) }))}</span>
+      <span class="pass-reward" aria-hidden="true">${escapeHtml(name)}</span>
+      <span class="pass-kind" aria-hidden="true">${escapeHtml(status)}</span>
     </div>`);
   }
   els.passTrack.innerHTML = nodes.join('');
@@ -307,9 +436,9 @@ function renderPass(options = {}) {
 
 function renderLogHeader() {
   const counts = getTaskCounts();
-  els.countOpen.textContent = pad2(counts.open);
-  els.countDone.textContent = pad2(counts.done);
-  els.countAll.textContent = pad2(counts.all);
+  els.countOpen.textContent = padNum(counts.open);
+  els.countDone.textContent = padNum(counts.done);
+  els.countAll.textContent = padNum(counts.all);
 
   for (const btn of els.filterBtns) {
     const active = btn.dataset.filter === ui.filter;
@@ -317,14 +446,14 @@ function renderLogHeader() {
     btn.setAttribute('aria-pressed', String(active));
   }
 
-  if (ui.filter === 'open') els.logCount.textContent = `${pad2(counts.open)} OPEN`;
-  else if (ui.filter === 'done') els.logCount.textContent = `${pad2(counts.done)} CLEARED`;
-  else els.logCount.textContent = `${pad2(counts.all)} TOTAL`;
+  if (ui.filter === 'open') els.logCount.textContent = t('log.count.open', { count: padNum(counts.open) });
+  else if (ui.filter === 'done') els.logCount.textContent = t('log.count.done', { count: padNum(counts.done) });
+  else els.logCount.textContent = t('log.count.all', { count: padNum(counts.all) });
 
   els.clearDone.disabled = counts.done === 0;
   els.clearDone.setAttribute(
     'aria-label',
-    counts.done ? `Clear ${counts.done} completed quest${counts.done === 1 ? '' : 's'}` : 'Clear completed quests'
+    counts.done ? tp('log.clearAriaCount', counts.done, { count: toLocaleDigits(counts.done) }) : t('log.clearAria')
   );
 }
 
@@ -333,28 +462,27 @@ function renderLogHeader() {
 function editFormHTML(task) {
   const draft = ui.editDraft;
   const priorityId = PRIORITIES[draft.priority] ? draft.priority : task.priority;
-  const priority = PRIORITIES[priorityId];
-  const formLabel = priorityId === 'high' ? 'BOSS' : priorityId === 'medium' ? 'MAIN' : 'SIDE';
+  const formLabel = priorityShort(priorityId).toUpperCase();
 
   const priorityButtons = PRIORITY_ORDER.map((id) => {
     const item = PRIORITIES[id];
-    const label = id === 'high' ? 'BOSS' : id === 'medium' ? 'MAIN' : 'SIDE';
+    const label = priorityShort(id).toUpperCase();
     const active = draft.priority === id;
-    return `<button type="button" class="edit-priority p-${id}${active ? ' is-active' : ''}" data-edit-priority="${id}" aria-pressed="${active}">${item.token} ${label} +${item.xp}</button>`;
+    return `<button type="button" class="edit-priority p-${id}${active ? ' is-active' : ''}" data-edit-priority="${id}" aria-pressed="${active}">${item.token} ${escapeHtml(label)} +${toLocaleDigits(item.xp)}</button>`;
   }).join('');
 
   return `<li class="task p-${priorityId} task--editing${task.completed ? ' is-done' : ''}" data-id="${task.id}">
     <form class="edit-form" novalidate>
       <div>
-        <label class="edit-label" for="editTitle-${task.id}">EDIT QUEST · ${formLabel}</label>
-        <input class="edit-title" id="editTitle-${task.id}" name="title" type="text" maxlength="${MAX_TITLE_LENGTH}" value="${escapeHtml(draft.title)}" autocomplete="off" spellcheck="true">
+        <label class="edit-label" for="editTitle-${task.id}">${escapeHtml(t('task.editLabel', { priority: formLabel }))}</label>
+        <input class="edit-title" id="editTitle-${task.id}" name="title" type="text" dir="auto" maxlength="${MAX_TITLE_LENGTH}" value="${escapeHtml(draft.title)}" autocomplete="off" spellcheck="true">
       </div>
       <div class="edit-row">
-        <div class="edit-priorities" role="group" aria-label="Quest priority">${priorityButtons}</div>
-        <input class="edit-tags" name="tags" type="text" maxlength="100" value="${escapeHtml(draft.tags)}" placeholder="#tag #tag" autocomplete="off" spellcheck="false" aria-label="Tags, up to ${MAX_TAGS}">
+        <div class="edit-priorities" role="group" aria-label="${escapeHtml(t('task.priorityAria'))}">${priorityButtons}</div>
+        <input class="edit-tags" name="tags" type="text" dir="auto" maxlength="100" value="${escapeHtml(draft.tags)}" placeholder="${escapeHtml(t('task.tagsPlaceholder'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtml(t('task.tagsAria', { max: toLocaleDigits(MAX_TAGS) }))}">
         <div class="edit-actions">
-          <button type="button" class="cancel-btn" data-edit-cancel>Cancel</button>
-          <button type="submit" class="save-btn">Save</button>
+          <button type="button" class="cancel-btn" data-edit-cancel>${escapeHtml(t('task.cancel'))}</button>
+          <button type="submit" class="save-btn">${escapeHtml(t('task.save'))}</button>
         </div>
       </div>
     </form>
@@ -367,9 +495,12 @@ function taskItemHTML(task, index, today) {
   const priority = PRIORITIES[task.priority] || PRIORITIES.medium;
   const shortTitle = truncate(task.title, 52);
   const carried = !task.completed && task.createdDay < today;
-  const clearedLabel = task.completed
-    ? (task.completedAt && dateKey(new Date(task.completedAt)) === today ? 'CLEARED TODAY' : `CLEARED ${task.completedAt ? formatMonthDay(dateKey(new Date(task.completedAt))) : ''}`.trim())
-    : '';
+  let clearedLabel = '';
+  if (task.completed) {
+    if (task.completedAt && dateKey(new Date(task.completedAt)) === today) clearedLabel = t('task.clearedToday');
+    else if (task.completedAt) clearedLabel = t('task.clearedOn', { date: formatMonthDay(dateKey(new Date(task.completedAt))) });
+    else clearedLabel = t('task.clearedToday');
+  }
 
   const classes = ['task', `p-${task.priority}`];
   if (task.completed) classes.push('is-done');
@@ -379,38 +510,42 @@ function taskItemHTML(task, index, today) {
     ? `<svg class="icon" aria-hidden="true"><use href="#${priority.icon}"></use></svg>`
     : '';
 
-  const tagChips = task.tags.map((tag) => `<span class="chip chip--tag">#${escapeHtml(tag)}</span>`).join('');
+  const tagChips = task.tags.map((tag) => `<span class="chip chip--tag" dir="ltr">#${escapeHtml(tag)}</span>`).join('');
   const carriedChip = carried
-    ? `<span class="chip chip--carried" title="Captured ${formatMonthDay(task.createdDay)} — still in your queue"><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>CARRIED</span>`
+    ? `<span class="chip chip--carried" title="${escapeHtml(t('task.carriedTitle', { date: formatMonthDay(task.createdDay) }))}"><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>${escapeHtml(t('task.carried'))}</span>`
     : '';
   const clearedChip = task.completed
     ? `<span class="chip chip--cleared"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>${escapeHtml(clearedLabel)}</span>`
     : '';
 
-  const checkLabel = `${task.completed ? 'Mark as not complete' : 'Mark as complete'}: ${shortTitle}`;
-  const editLabel = `Edit quest: ${shortTitle}`;
-  const deleteLabel = `Delete quest: ${shortTitle}`;
-  const xpTitle = task.completed && task.rewarded ? 'XP already banked' : `Clear this quest to earn ${priority.xp} XP`;
+  const checkLabel = task.completed
+    ? t('task.markUndone', { title: shortTitle })
+    : t('task.markDone', { title: shortTitle });
+  const editLabel = t('task.editAria', { title: shortTitle });
+  const deleteLabel = t('task.deleteAria', { title: shortTitle });
+  const xpTitle = task.completed && task.rewarded
+    ? t('task.xpBanked')
+    : t('task.xpPrompt', { xp: toLocaleDigits(priority.xp) });
 
   return `<li class="${classes.join(' ')}" data-id="${task.id}">
-    <span class="task-index" aria-hidden="true">${pad2(index + 1)}</span>
-    <button type="button" class="task-check" role="checkbox" aria-checked="${task.completed}" aria-label="${escapeHtml(checkLabel)}" data-action="toggle" title="${task.completed ? 'Reopen quest' : 'Clear quest'}">
+    <span class="task-index" aria-hidden="true">${padNum(index + 1)}</span>
+    <button type="button" class="task-check" role="checkbox" aria-checked="${task.completed}" aria-label="${escapeHtml(checkLabel)}" data-action="toggle" title="${escapeHtml(task.completed ? t('task.toggleTitleDone') : t('task.toggleTitleOpen'))}">
       <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
     </button>
     <div class="task-body">
-      <div class="task-title">${escapeHtml(task.title)}</div>
+      <div class="task-title" dir="auto">${escapeHtml(task.title)}</div>
       <div class="task-meta">
-        <span class="chip chip--priority p-${task.priority}">${priorityIcon}${escapeHtml(priority.label.toUpperCase())}</span>
+        <span class="chip chip--priority p-${task.priority}">${priorityIcon}${escapeHtml(priorityLabel(task.priority).toUpperCase())}</span>
         ${tagChips}
         ${carriedChip}
         ${clearedChip}
       </div>
     </div>
     <div class="task-side">
-      <span class="xp-chip" title="${escapeHtml(xpTitle)}">+${priority.xp} XP</span>
+      <span class="xp-chip" title="${escapeHtml(xpTitle)}">+${toLocaleDigits(priority.xp)} XP</span>
       <div class="task-actions">
-        <button type="button" class="row-btn" data-action="edit" aria-label="${escapeHtml(editLabel)}" title="Edit quest"><svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg></button>
-        <button type="button" class="row-btn row-btn--delete" data-action="delete" aria-label="${escapeHtml(deleteLabel)}" title="Delete quest"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+        <button type="button" class="row-btn" data-action="edit" aria-label="${escapeHtml(editLabel)}" title="${escapeHtml(t('task.editTitle'))}"><svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg></button>
+        <button type="button" class="row-btn row-btn--delete" data-action="delete" aria-label="${escapeHtml(deleteLabel)}" title="${escapeHtml(t('task.deleteTitle'))}"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
       </div>
     </div>
   </li>`;
@@ -418,31 +553,31 @@ function taskItemHTML(task, index, today) {
 
 function emptyStateHTML() {
   const counts = getTaskCounts();
-  const arrow = '<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>';
+  const arrow = '<svg class="icon flip-rtl" aria-hidden="true"><use href="#i-arrow"></use></svg>';
 
   if (ui.filter === 'done') {
     return `<div class="empty">
       <span class="empty-icon" aria-hidden="true"><svg class="icon"><use href="#i-flag"></use></svg></span>
-      <h3>NO WINS LOGGED YET.</h3>
-      <p>Check off a quest and it lands here. Your future self says thanks.</p>
-      <button type="button" class="empty-btn" data-empty-action="show-open">BACK TO OPEN QUESTS ${arrow}</button>
+      <h3>${escapeHtml(t('empty.done.title'))}</h3>
+      <p>${escapeHtml(t('empty.done.body'))}</p>
+      <button type="button" class="empty-btn" data-empty-action="show-open">${escapeHtml(t('empty.done.btn'))} ${arrow}</button>
     </div>`;
   }
 
   if (ui.filter === 'open' && counts.done > 0) {
     return `<div class="empty">
       <span class="empty-icon" aria-hidden="true"><svg class="icon"><use href="#i-flag"></use></svg></span>
-      <h3>ALL CLEAR. GG.</h3>
-      <p>No open quests. The board is yours — add the next thing on your mind, or peek at your wins.</p>
-      <button type="button" class="empty-btn" data-empty-action="focus-capture">ADD A QUEST ${arrow}</button>
+      <h3>${escapeHtml(t('empty.open.title'))}</h3>
+      <p>${escapeHtml(t('empty.open.body'))}</p>
+      <button type="button" class="empty-btn" data-empty-action="focus-capture">${escapeHtml(t('empty.open.btn'))} ${arrow}</button>
     </div>`;
   }
 
   return `<div class="empty">
     <span class="empty-icon" aria-hidden="true"><svg class="icon"><use href="#i-gamepad"></use></svg></span>
-    <h3>EMPTY LOBBY.</h3>
-    <p>Your first quest is one line away. Type it in the box above and hit <kbd>Enter</kbd>. Try <strong>Finish the landing page #work !1</strong>.</p>
-    <button type="button" class="empty-btn" data-empty-action="focus-capture">CAPTURE A QUEST ${arrow}</button>
+    <h3>${escapeHtml(t('empty.first.title'))}</h3>
+    <p>${t('empty.first.bodyHtml')}</p>
+    <button type="button" class="empty-btn" data-empty-action="focus-capture">${escapeHtml(t('empty.first.btn'))} ${arrow}</button>
   </div>`;
 }
 
@@ -492,30 +627,40 @@ function titleIconName(titleId) {
   return 'i-award';
 }
 
+function lockerMeta(tierValue, isUnlocked, isEquipped) {
+  if (!isUnlocked) return t('locker.meta.locked', { tier: padNum(tierValue) });
+  if (isEquipped) return t('locker.meta.equipped');
+  return tierValue === 1 ? t('locker.meta.starter') : t('locker.meta.tier', { tier: padNum(tierValue) });
+}
+
 function renderLocker() {
   const tier = getTier(state.totalXp);
   const unlockedTitleCount = TITLES.filter((title) => title.tier <= tier).length;
   const unlockedThemeCount = THEMES.filter((theme) => theme.tier <= tier).length;
 
-  els.titleCount.textContent = `${unlockedTitleCount} / ${TITLES.length} UNLOCKED`;
-  els.themeCount.textContent = `${unlockedThemeCount} / ${THEMES.length} UNLOCKED`;
+  els.titleCount.textContent = t('locker.unlockedCount', {
+    unlocked: toLocaleDigits(unlockedTitleCount),
+    total: toLocaleDigits(TITLES.length),
+  });
+  els.themeCount.textContent = t('locker.unlockedCount', {
+    unlocked: toLocaleDigits(unlockedThemeCount),
+    total: toLocaleDigits(THEMES.length),
+  });
 
   els.titleOptions.innerHTML = TITLES.map((title) => {
     const unlocked = title.tier <= tier;
     const equipped = state.settings.titleId === title.id;
-    let meta;
-    if (!unlocked) meta = `LOCKED · TIER ${pad2(title.tier)}`;
-    else if (equipped) meta = 'EQUIPPED';
-    else meta = title.tier === 1 ? 'STARTER' : `TIER ${pad2(title.tier)}`;
+    const name = titleName(title);
+    const meta = lockerMeta(title.tier, unlocked, equipped);
     const icon = unlocked ? titleIconName(title.id) : 'i-lock';
     const classes = ['title-option'];
     if (equipped) classes.push('is-equipped');
-    const aria = unlocked ? '' : ` aria-label="${escapeHtml(title.name)} — locked until tier ${title.tier}"`;
+    const aria = unlocked ? '' : ` aria-label="${escapeHtml(t('locker.titleLockedAria', { name, tier: toLocaleDigits(title.tier) }))}"`;
     return `<button type="button" class="${classes.join(' ')}" data-title-id="${title.id}" aria-pressed="${equipped}"${unlocked ? '' : ' disabled'}${aria}>
       <span class="option-icon" aria-hidden="true"><svg class="icon"><use href="#${icon}"></use></svg></span>
       <span class="option-text">
-        <span class="option-name">${escapeHtml(title.name)}</span>
-        <span class="option-meta">${meta}</span>
+        <span class="option-name">${escapeHtml(name)}</span>
+        <span class="option-meta">${escapeHtml(meta)}</span>
       </span>
       <svg class="option-check" aria-hidden="true"><use href="#i-check"></use></svg>
     </button>`;
@@ -524,23 +669,59 @@ function renderLocker() {
   els.themeOptions.innerHTML = THEMES.map((theme) => {
     const unlocked = theme.tier <= tier;
     const equipped = state.settings.themeId === theme.id;
-    let meta;
-    if (!unlocked) meta = `LOCKED · TIER ${pad2(theme.tier)}`;
-    else if (equipped) meta = 'EQUIPPED';
-    else meta = theme.tier === 1 ? 'STARTER' : `TIER ${pad2(theme.tier)}`;
+    const name = themeName(theme);
+    const meta = lockerMeta(theme.tier, unlocked, equipped);
     const classes = ['theme-option'];
     if (equipped) classes.push('is-equipped');
-    const icon = unlocked ? 'i-bolt' : 'i-lock';
-    const aria = unlocked ? '' : ` aria-label="${escapeHtml(theme.name)} theme — locked until tier ${theme.tier}"`;
-    return `<button type="button" class="${classes.join(' ')}" data-theme-id="${theme.id}" aria-pressed="${equipped}"${unlocked ? '' : ' disabled'}${aria} style="--swatch:${theme.accent};--swatch-ink:${theme.ink}">
+    const icon = unlocked ? (theme.icon || 'i-bolt') : 'i-lock';
+    const aria = unlocked ? '' : ` aria-label="${escapeHtml(t('locker.themeLockedAria', { name, tier: toLocaleDigits(theme.tier) }))}"`;
+    const style = `--swatch:${theme.accent};--swatch-ink:${theme.ink};--swatch-bg:${theme.swatch || theme.accent};--swatch-fg:${theme.swatchInk || theme.ink}`;
+    return `<button type="button" class="${classes.join(' ')}" data-theme-id="${theme.id}" aria-pressed="${equipped}"${unlocked ? '' : ' disabled'}${aria} style="${style}">
       <span class="theme-swatch" aria-hidden="true"><svg class="icon ${unlocked ? 'icon--fill' : ''}"><use href="#${icon}"></use></svg></span>
       <span class="option-text">
-        <span class="option-name">${escapeHtml(theme.name)}</span>
-        <span class="option-meta">${meta}</span>
+        <span class="option-name">${escapeHtml(name)}</span>
+        <span class="option-meta">${escapeHtml(meta)}</span>
       </span>
       <svg class="option-check" aria-hidden="true"><use href="#i-check"></use></svg>
     </button>`;
   }).join('');
+}
+
+/* ---------- Account + language chrome ---------- */
+
+function renderAccountUi() {
+  const account = activeAccount;
+  const handle = account ? accountHandle(account) : '@player';
+  const email = account ? account.email : '';
+  const firstLetter = email ? Array.from(email)[0].toUpperCase() : '?';
+
+  els.accountName.textContent = handle;
+  els.accountAvatar.textContent = firstLetter;
+  els.accountBtn.setAttribute('aria-label', t('account.buttonAria', { name: email || handle }));
+  els.accountBtn.title = t('account.buttonTitle');
+  els.playerHandle.textContent = handle;
+
+  if (els.accountAvatarLg) els.accountAvatarLg.textContent = firstLetter;
+  if (els.accountUsername) els.accountUsername.textContent = handle;
+  if (els.accountEmail) els.accountEmail.textContent = email;
+  if (els.accountSince) {
+    els.accountSince.textContent = account ? t('accountModal.since', { date: formatFullDate(account.createdAt) }) : '';
+  }
+}
+
+function renderLanguageControls() {
+  const isFa = currentLang === 'fa';
+  if (els.langToggleLabel) els.langToggleLabel.textContent = isFa ? t('lang.enShort') : t('lang.faShort');
+  if (els.langToggle) {
+    const label = isFa ? t('lang.switchToEn') : t('lang.switchToFa');
+    els.langToggle.setAttribute('aria-label', label);
+    els.langToggle.title = label;
+  }
+  for (const btn of els.langBtns) {
+    const active = btn.dataset.setLang === currentLang;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
 }
 
 /* ---------- Full render ---------- */
@@ -550,12 +731,12 @@ function renderSoundControls() {
   GameAudio.enabled = enabled;
   els.soundToggle.classList.toggle('is-muted', !enabled);
   els.soundToggle.setAttribute('aria-pressed', String(enabled));
-  els.soundToggle.title = enabled ? 'Mute sound effects' : 'Unmute sound effects';
-  els.soundLabel.textContent = enabled ? 'SFX ON' : 'SFX OFF';
+  els.soundToggle.title = enabled ? t('sound.mute') : t('sound.unmute');
+  els.soundLabel.textContent = enabled ? t('sound.on') : t('sound.off');
   els.soundSwitch.setAttribute('aria-checked', String(enabled));
 }
 
-function renderAll(options = {}) {
+function renderAll() {
   setTheme(state.settings.themeId);
   renderHeaderAndDates();
   renderPlayerCard();
@@ -564,5 +745,7 @@ function renderAll(options = {}) {
   renderLogHeader();
   renderTasks();
   renderSoundControls();
+  renderLanguageControls();
+  renderAccountUi();
   updateClock();
 }
