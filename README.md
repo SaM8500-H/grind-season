@@ -6,6 +6,8 @@ Your quest log is front and center with an always-ready capture box: type what's
 
 No accounts, no backend, no build step. Everything lives in your browser.
 
+**Live:** https://sam8500-h.github.io/grind-season/
+
 ---
 
 ## Run it
