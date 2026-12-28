@@ -135,12 +135,49 @@ function closeAllToasts() {
 
 function openModal(dialog) {
   if (!dialog || dialog.open) return;
+  setThemeMenu(false);
+  if (window.Motion) Motion.wipe();
   dialog.showModal();
   document.body.classList.add('no-scroll');
 }
 
 function closeModal(dialog) {
   if (dialog && dialog.open) dialog.close();
+}
+
+/* ---------- Top-bar theme switch ---------- */
+
+function setThemeMenu(open, options = {}) {
+  if (!els.themeMenu || !els.themeToggle) return;
+  const shouldOpen = Boolean(open);
+  els.themeMenu.hidden = !shouldOpen;
+  els.themeSwitch.classList.toggle('is-open', shouldOpen);
+  els.themeToggle.setAttribute('aria-expanded', String(shouldOpen));
+  if (!shouldOpen) return;
+  if (options.focus) {
+    const current = els.themeMenuOptions.querySelector('.theme-choice.is-active');
+    const target = current || els.themeMenuOptions.querySelector('.theme-choice');
+    if (target) window.setTimeout(() => target.focus({ preventScroll: true }), 0);
+  }
+}
+
+function chooseTheme(themeId, options = {}) {
+  if (!isThemeId(themeId)) return;
+  const result = equipTheme(themeId);
+  if (!result.ok) return;
+  const changed = document.documentElement.dataset.theme !== result.theme.id;
+  renderAll();
+  setThemeMenu(false);
+  if (changed) {
+    if (window.Motion) Motion.themeShift(themeName(result.theme));
+    GameAudio.play('add');
+    announce(t('toast.themeEquipped', { name: themeName(result.theme) }));
+  }
+  if (options.focusToggle && els.themeToggle) els.themeToggle.focus({ preventScroll: true });
+  if (options.focusAuth) {
+    const target = document.querySelector(`#authThemeOptions [data-theme-id="${result.theme.id}"]`);
+    if (target) target.focus({ preventScroll: true });
+  }
 }
 
 /* ---------- Quick capture ---------- */
@@ -156,7 +193,7 @@ function syncCapturePlaceholder() {
 function previewIconFor(priorityId) {
   if (priorityId === 'high') return '#i-crown';
   if (priorityId === 'low') return '#i-flag';
-  return '#i-bolt';
+  return '#i-target';
 }
 
 function updatePreview() {
@@ -489,6 +526,7 @@ function setFilter(filter) {
   if (!['open', 'done', 'all'].includes(filter) || ui.filter === filter) return;
   ui.filter = filter;
   ui.editingId = null;
+  if (window.Motion) Motion.wipe();
   renderLogHeader();
   renderTasks();
   announce(t(`filter.announce.${filter}`));
@@ -535,7 +573,8 @@ function showNextTierUp() {
   }
 
   fillTierOverlay(next.tier, next.reward);
-  setTheme(next.reward.theme || state.settings.themeId);
+  // Themes are never changed by a tier-up; only the newly earned title applies.
+  setTheme(state.settings.themeId);
 
   ui.tierPhase = 'visible';
   els.tierUpOverlay.hidden = false;
@@ -548,8 +587,8 @@ function showNextTierUp() {
   ui.tierTimer = window.setTimeout(finishTierUp, 5200);
 
   GameAudio.play('tier');
-  const themedAccent = getTheme(next.reward.theme || state.settings.themeId).accent;
-  Confetti.burst([themedAccent, '#F3F0E8', '#FF6547', '#72CCFF'], 170);
+  const activeTheme = getTheme(state.settings.themeId);
+  Confetti.burst([activeTheme.accent, activeTheme.text, activeTheme.particle, activeTheme.muted], 170);
 
   try {
     els.tierUpClose.focus({ preventScroll: true });
@@ -781,12 +820,14 @@ function focusGateSoon(step) {
 function openGate() {
   if (ui.gateOpen) return;
   closeAllToasts();
+  setThemeMenu(false);
   for (const dialog of els.modals) closeModal(dialog);
-  document.body.classList.remove('no-scroll');
+  document.body.classList.remove('no-scroll', 'has-board', 'is-board');
   ui.gateOpen = true;
   document.body.classList.add('auth-active');
   els.authGate.hidden = false;
   els.app.inert = true;
+  renderThemeControls();
 }
 
 function hideAuthGate() {
@@ -796,6 +837,7 @@ function hideAuthGate() {
   clearGateErrors();
   if (els.authGate) els.authGate.hidden = true;
   document.body.classList.remove('auth-active');
+  document.body.classList.add('has-board', 'is-board');
   if (els.app) els.app.inert = false;
 }
 
@@ -1359,6 +1401,7 @@ function resetBoardUi() {
   ui.editingId = null;
   ui.newIds.clear();
   closeTierOverlayNow();
+  setThemeMenu(false);
   els.captureInput.value = '';
   if (els.lockerModal && els.lockerModal.open) closeModal(els.lockerModal);
   updatePreview();
@@ -1462,6 +1505,7 @@ function boardReady(account, payload, options) {
   ui.lastDayKey = dateKey();
   renderAll();
   renderSyncBanner();
+  if (window.Motion) Motion.startBoard();
 
   const name = escapeHtml(accountHandle(account));
   if (options.imported) {
@@ -1702,6 +1746,56 @@ function bindEvents() {
     focusCapture({ preventScroll: true });
   });
 
+  // Top-bar theme switch: click to open, arrow keys to browse, Esc/Tab/outside to close.
+  els.themeToggle.addEventListener('click', () => {
+    setThemeMenu(els.themeMenu.hidden);
+  });
+  els.themeToggle.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setThemeMenu(true, { focus: true });
+    }
+  });
+  els.themeMenuOptions.addEventListener('click', (event) => {
+    const btn = event.target.closest('.theme-choice');
+    if (btn) chooseTheme(btn.dataset.themeId, { focusToggle: true });
+  });
+  els.themeMenuOptions.addEventListener('keydown', (event) => {
+    const items = Array.from(els.themeMenuOptions.querySelectorAll('.theme-choice'));
+    if (!items.length) return;
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const next = (index + step + items.length) % items.length;
+      items[next].focus({ preventScroll: true });
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0].focus({ preventScroll: true });
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1].focus({ preventScroll: true });
+    } else if (event.key === 'Tab') {
+      setThemeMenu(false);
+    }
+  });
+  els.themeMenu.addEventListener('focusout', (event) => {
+    if (els.themeMenu.hidden) return;
+    const next = event.relatedTarget;
+    if (next && !els.themeSwitch.contains(next)) setThemeMenu(false);
+  });
+  const authThemes = document.getElementById('authThemeOptions');
+  if (authThemes) {
+    authThemes.addEventListener('click', (event) => {
+      const btn = event.target.closest('.auth-theme-btn');
+      if (btn) chooseTheme(btn.dataset.themeId, { focusAuth: true });
+    });
+  }
+  document.addEventListener('pointerdown', (event) => {
+    if (els.themeMenu.hidden) return;
+    if (!els.themeSwitch.contains(event.target)) setThemeMenu(false);
+  });
+
   // Capture
   els.captureForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1857,13 +1951,17 @@ function bindEvents() {
     }
 
     const themeBtn = event.target.closest('.theme-option');
-    if (themeBtn && !themeBtn.disabled) {
+    if (themeBtn) {
+      const previous = document.documentElement.dataset.theme;
       const result = equipTheme(themeBtn.dataset.themeId);
       if (result.ok) {
         renderAll();
         renderLocker();
-        GameAudio.play('add');
-        announce(t('toast.themeEquipped', { name: themeName(result.theme) }));
+        if (previous !== result.theme.id) {
+          if (window.Motion) Motion.themeShift(themeName(result.theme));
+          GameAudio.play('add');
+          announce(t('toast.themeEquipped', { name: themeName(result.theme) }));
+        }
         const refreshed = els.themeOptions.querySelector(`[data-theme-id="${result.theme.id}"]`);
         if (refreshed) refreshed.focus({ preventScroll: true });
       }
@@ -1906,6 +2004,13 @@ function bindEvents() {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
 
+    if (event.key === 'Escape' && !els.themeMenu.hidden) {
+      event.preventDefault();
+      setThemeMenu(false);
+      els.themeToggle.focus({ preventScroll: true });
+      return;
+    }
+
     if (event.key === 'Escape' && ui.tierPhase === 'visible') {
       event.preventDefault();
       finishTierUp();
@@ -1935,6 +2040,8 @@ function bindEvents() {
 
 function init() {
   Confetti.init();
+  if (window.GrindBackground) GrindBackground.init();
+  if (window.Motion) Motion.init();
   syncCapturePlaceholder();
   if (typeof mobilePlaceholder.addEventListener === 'function') {
     mobilePlaceholder.addEventListener('change', syncCapturePlaceholder);

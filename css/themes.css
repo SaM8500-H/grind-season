@@ -1,283 +1,392 @@
 /* ==========================================================================
-   GRIND SEASON — theme surfaces
-   --------------------------------------------------------------------------
-   The accent trio (--accent / --accent-rgb / --accent-ink) is set inline by
-   setTheme(). This file holds the per-theme surfaces that sit underneath it.
-   Bloodmoon = black + blood, built on the #430009 oxblood swatch.
+   GRIND SEASON — THEME TOKENS
+   Every colour in the UI resolves from these tokens. Grind is the default
+   (strictly grayscale); Bone is paper/ink; Ember is the signature red
+   machine and Frost is its cold blue opposite. Themes are free visual
+   preferences — never tier-gated.
    ========================================================================== */
 
-html[data-theme="bloodmoon"] {
-  --bg: #050102;
-  --panel: #140406;
-  --panel-2: #1B0508;
-  --text: #F7ECE9;
-  --muted: #C3A7A5;
-  --dim: #94757A;
-  --line: rgba(255, 110, 110, 0.11);
-  --line-strong: rgba(255, 110, 110, 0.22);
+html,
+html[data-theme="grind"] {
+  color-scheme: dark;
 
-  /* Boss stays ember-orange so it reads apart from the blood-red accent. */
-  --hot: #FF8A4C;
-  --hot-rgb: 255, 138, 76;
-  --cool: #FFB4A8;
-  --cool-rgb: 255, 180, 168;
+  /* Core surfaces */
+  --bg: #050505;
+  --bg-deep: #020202;
+  --bg-rgb: 5, 5, 5;
+  --surface: #0b0b0b;
+  --surface-2: #111111;
+  --surface-3: #181818;
+  --panel-bg: rgba(9, 9, 9, 0.9);
+  --row-bg: rgba(14, 14, 14, 0.9);
+  --modal-bg: #0a0a0a;
+  --field-bg: #060606;
+  --topbar-bg: rgba(5, 5, 5, 0.96);
+  --scrim: rgba(5, 5, 5, 0.94);
+  --backdrop: rgba(0, 0, 0, 0.84);
+  --toast-bg: #0d0d0d;
 
-  --bm-oxblood: #430009;
-  --bm-panel-top: rgba(40, 4, 10, 0.97);
-  --bm-panel-bottom: rgba(13, 2, 4, 0.985);
-  --bm-well: #080102;
-  --bm-well-2: #0C0204;
-  --bm-modal-top: #26060B;
-  --bm-modal-bottom: #0C0203;
-  --bm-toast: #1F070A;
+  /* Ink */
+  --text: #f5f5f5;
+  --text-strong: #ffffff;
+  --muted: #adadad;
+  --dim: #858585;
+  --line-rgb: 255, 255, 255;
 
-  scrollbar-color: #5A1219 transparent;
+  /* Accent + signal */
+  --accent: #ffffff;
+  --accent-rgb: 255, 255, 255;
+  --accent-ink: #050505;
+  --particle-rgb: 240, 240, 240;
+  --danger: #ffffff;
+  --danger-rgb: 255, 255, 255;
+  --danger-ink: #050505;
+  --glow: rgba(255, 255, 255, 0.09);
+
+  /* Atmosphere */
+  --grain-opacity: 0.055;
+  --vignette: rgba(0, 0, 0, 0.68);
+  --vignette-glow: rgba(255, 255, 255, 0);
+  --canvas-strength: 1;
+  --canvas-spark-rate: 1;
+  --hard-shadow-soft: rgba(0, 0, 0, 0.5);
 }
 
-html[data-theme="bloodmoon"] ::selection {
-  background: var(--accent);
-  color: var(--accent-ink);
+html[data-theme="bone"] {
+  color-scheme: light;
+
+  --bg: #ede8dc;
+  --bg-deep: #e5decf;
+  --bg-rgb: 237, 232, 220;
+  --surface: #e4ddcf;
+  --surface-2: #dad2c2;
+  --surface-3: #cfc6b4;
+  --panel-bg: rgba(241, 236, 226, 0.94);
+  --row-bg: rgba(228, 221, 207, 0.92);
+  --modal-bg: #f4f0e7;
+  --field-bg: #f7f3ea;
+  --topbar-bg: rgba(237, 232, 220, 0.96);
+  --scrim: rgba(237, 232, 220, 0.94);
+  --backdrop: rgba(22, 19, 14, 0.62);
+  --toast-bg: #f3efe5;
+
+  --text: #121212;
+  --text-strong: #000000;
+  --muted: #544e43;
+  --dim: #675f52;
+  --line-rgb: 18, 16, 13;
+
+  --accent: #111111;
+  --accent-rgb: 17, 17, 17;
+  --accent-ink: #f3efe5;
+  --particle-rgb: 23, 21, 18;
+  --danger: #111111;
+  --danger-rgb: 17, 17, 17;
+  --danger-ink: #f3efe5;
+  --glow: rgba(17, 17, 17, 0.08);
+
+  --grain-opacity: 0.075;
+  --vignette: rgba(70, 55, 32, 0.16);
+  --vignette-glow: rgba(255, 255, 255, 0);
+  --canvas-strength: 0.82;
+  --canvas-spark-rate: 1;
+  --hard-shadow-soft: rgba(40, 32, 20, 0.22);
 }
 
-/* ---------- Backdrop layers ---------- */
+/* Ember — the signature red machine.
+   A saturated oxblood red (#bb2e26) drives fills, borders, blades and large
+   display accents: deep, dark and rich rather than bright. Small accent text
+   uses a lighter heated-ember tone (#df685b) so labels, chips and links stay
+   AA-readable on the warm charcoal surfaces. Warm ash ink, muted warm-steel
+   hairlines and a low ember heat at the edges keep the theme dark overall. */
+html[data-theme="ember"] {
+  color-scheme: dark;
 
-html[data-theme="bloodmoon"] body::before {
-  background-image:
-    linear-gradient(rgba(255, 96, 96, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 96, 96, 0.045) 1px, transparent 1px);
+  --bg: #060404;
+  --bg-deep: #020101;
+  --bg-rgb: 6, 4, 4;
+  --surface: #0e0a09;
+  --surface-2: #140f0d;
+  --surface-3: #1d1513;
+  --panel-bg: rgba(13, 9, 8, 0.93);
+  --row-bg: rgba(18, 13, 11, 0.91);
+  --modal-bg: #0d0908;
+  --field-bg: #050303;
+  --topbar-bg: rgba(6, 4, 4, 0.96);
+  --scrim: rgba(6, 4, 4, 0.94);
+  --backdrop: rgba(3, 1, 1, 0.88);
+  --toast-bg: #130c0b;
+
+  --text: #e6ddd6;
+  --text-strong: #f0e7e0;
+  --muted: #a9998f;
+  --dim: #8d7d75;
+  --line-rgb: 194, 160, 152;
+
+  --accent: #bb2e26;
+  --accent-rgb: 187, 46, 38;
+  --accent-ink: #fff1ec;
+  --accent-text: #df685b;
+  --particle-rgb: 228, 138, 118;
+  --danger: #d4967c;
+  --danger-rgb: 212, 150, 124;
+  --danger-ink: #1a0b02;
+  --glow: rgba(187, 46, 38, 0.15);
+
+  --grain-opacity: 0.06;
+  --vignette: rgba(4, 0, 0, 0.72);
+  --vignette-glow: rgba(187, 46, 38, 0.11);
+  --canvas-strength: 0.92;
+  --canvas-spark-rate: 0.72;
+  --hard-shadow-soft: rgba(0, 0, 0, 0.58);
 }
 
-html[data-theme="bloodmoon"] .bg-glow {
+/* Frost — the cold opposite of Ember: pale, deep steel blue (#627fa9) on blue-black steel. */
+html[data-theme="frost"] {
+  color-scheme: dark;
+
+  --bg: #04060a;
+  --bg-deep: #010306;
+  --bg-rgb: 4, 6, 10;
+  --surface: #080d16;
+  --surface-2: #0d1521;
+  --surface-3: #141f31;
+  --panel-bg: rgba(7, 11, 19, 0.93);
+  --row-bg: rgba(10, 16, 26, 0.91);
+  --modal-bg: #070b13;
+  --field-bg: #030509;
+  --topbar-bg: rgba(4, 6, 10, 0.96);
+  --scrim: rgba(4, 6, 10, 0.94);
+  --backdrop: rgba(0, 2, 7, 0.88);
+  --toast-bg: #090f19;
+
+  --text: #e4ebf5;
+  --text-strong: #f4f8ff;
+  --muted: #93a3ba;
+  --dim: #7588a2;
+  --line-rgb: 152, 164, 184;
+
+  --accent: #627fa9;
+  --accent-rgb: 98, 127, 169;
+  --accent-ink: #030712;
+  --particle-rgb: 156, 176, 204;
+  --danger: #d99696;
+  --danger-rgb: 217, 150, 150;
+  --danger-ink: #1c0606;
+  --glow: rgba(98, 127, 169, 0.12);
+
+  --grain-opacity: 0.055;
+  --vignette: rgba(0, 2, 8, 0.7);
+  --vignette-glow: rgba(98, 127, 169, 0.08);
+  --canvas-strength: 0.9;
+  --canvas-spark-rate: 0.9;
+  --hard-shadow-soft: rgba(0, 0, 0, 0.54);
+}
+
+/* Derived tokens (resolved after the theme blocks above).
+   --accent-text is the colour for small accent text sitting on dark surfaces.
+   It aliases --accent in Grind, Bone and Frost; Ember overrides it with its
+   lighter heated-ember red while keeping --accent for fills, borders, blades
+   and large display accents. */
+html {
+  --accent-text: var(--accent);
+  --hair: rgba(var(--line-rgb), 0.18);
+  --hair-strong: rgba(var(--line-rgb), 0.38);
+  --hair-soft: rgba(var(--line-rgb), 0.09);
+  --hair-faint: rgba(var(--line-rgb), 0.045);
+}
+
+/* ---------- Theme swatch previews (inline --sw-* vars come from render.js) ---------- */
+
+.theme-swatch,
+.theme-dot {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: var(--sw-bg, var(--bg));
+  border: 1px solid rgba(128, 128, 128, 0.55);
+}
+
+.theme-swatch {
+  width: 42px;
+  height: 34px;
+}
+
+.theme-swatch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.theme-swatch .swatch-line {
+  position: absolute;
+  left: -10%;
+  width: 130%;
+  height: 1px;
+  background: var(--sw-accent);
+  opacity: 0.92;
+  transform-origin: center;
+}
+
+.theme-swatch .swatch-line--a {
+  top: 22%;
+  transform: rotate(-24deg);
+}
+
+.theme-swatch .swatch-line--b {
+  top: 36%;
+  background: var(--sw-text);
+  opacity: 0.62;
+  transform: rotate(-24deg);
+}
+
+.theme-swatch .swatch-line--d {
+  top: 49%;
+  background: var(--sw-muted);
+  opacity: 0.58;
+  transform: rotate(-24deg);
+}
+
+.theme-swatch .swatch-line--c {
+  top: 62%;
+  background: var(--sw-accent);
+  opacity: 0.7;
+  transform: rotate(-24deg);
+}
+
+.theme-swatch .swatch-block {
+  position: absolute;
+  inset-inline-end: 6px;
+  bottom: 5px;
+  width: 13px;
+  height: 9px;
+  background: var(--sw-accent);
+}
+
+.theme-swatch .swatch-block::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -4px;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--sw-text);
+}
+
+.theme-choice:hover .theme-swatch,
+.theme-option:hover .theme-swatch {
+  border-color: var(--sw-accent);
+}
+
+.theme-dot {
+  width: 16px;
+  height: 16px;
   background:
-    radial-gradient(760px 520px at 6% -10%, rgba(255, 59, 59, 0.24), transparent 70%),
-    radial-gradient(900px 600px at 96% -8%, rgba(67, 0, 9, 0.95), transparent 72%),
-    radial-gradient(980px 640px at 50% 114%, rgba(67, 0, 9, 0.9), transparent 74%);
+    linear-gradient(135deg, transparent 0 44%, var(--sw-accent) 44% 58%, transparent 58%),
+    var(--sw-bg);
 }
 
-html[data-theme="bloodmoon"] .bg-noise {
-  opacity: 0.08;
-}
-
-html[data-theme="bloodmoon"] .confetti {
-  opacity: 0.95;
-}
-
-/* ---------- Panels + cards ---------- */
-
-html[data-theme="bloodmoon"] .panel {
-  border-color: var(--line);
-  background: linear-gradient(180deg, var(--bm-panel-top), var(--bm-panel-bottom));
-  box-shadow:
-    0 26px 60px -34px rgba(0, 0, 0, 0.98),
-    0 0 70px -40px rgba(255, 59, 59, 0.55),
-    inset 0 1px 0 rgba(255, 140, 140, 0.08);
-}
-
-html[data-theme="bloodmoon"] .player-card::before {
-  background: radial-gradient(circle, rgba(255, 59, 59, 0.3), rgba(67, 0, 9, 0.35) 45%, transparent 70%);
-}
-
-html[data-theme="bloodmoon"] .pass-card::before {
-  background: radial-gradient(640px 180px at 82% 130%, rgba(255, 59, 59, 0.22), rgba(67, 0, 9, 0.4) 45%, transparent 72%);
-}
-
-html[data-theme="bloodmoon"] .capture {
-  background: linear-gradient(180deg, rgba(44, 5, 11, 0.96), rgba(14, 2, 4, 0.98));
-  box-shadow:
-    0 24px 70px -30px rgba(255, 59, 59, 0.5),
-    0 18px 50px -30px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(255, 140, 140, 0.08);
-}
-
-html[data-theme="bloodmoon"] .capture-bar {
-  background: var(--bm-well);
-  border-color: rgba(255, 110, 110, 0.2);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
-}
-
-html[data-theme="bloodmoon"] .capture-bar:focus-within {
+.theme-option.is-equipped .theme-swatch {
   border-color: var(--accent);
+}
+
+/* Theme-specific chrome tweaks -------------------------------------------- */
+
+/* Grind: keep every signal strictly monochrome. */
+html[data-theme="grind"] .status-dot,
+html[data-theme="grind"] .live-dot {
+  background: #ffffff;
+}
+
+/* Bone: ink on paper — lighter shadows, harder black block offsets. */
+html[data-theme="bone"] .grind-grain {
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="bone"] .theme-menu,
+html[data-theme="bone"] .toast {
+  box-shadow: 5px 5px 0 rgba(17, 17, 17, 0.9);
+}
+
+html[data-theme="bone"] .modal-inner,
+html[data-theme="bone"] .auth-card,
+html[data-theme="bone"] .tier-up-card {
+  box-shadow: 8px 8px 0 #111111;
+}
+
+/* Ember: extra care for the red machine. Warm heat stays inside accent roles:
+   a hot edge on hover/focus, glowing current-tier marks and crimson progress. */
+html[data-theme="ember"] .panel:hover,
+html[data-theme="ember"] .capture:focus-within {
   box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.6),
-    0 0 0 3px rgba(var(--accent-rgb), 0.16),
-    0 0 42px -10px rgba(var(--accent-rgb), 0.6);
+    0 0 0 1px rgba(var(--accent-rgb), 0.16),
+    0 14px 44px -24px rgba(var(--accent-rgb), 0.58);
 }
 
-html[data-theme="bloodmoon"] .capture-input::placeholder,
-html[data-theme="bloodmoon"] .edit-tags::placeholder {
-  color: #9C7C7F;
+html[data-theme="ember"] .task:hover {
+  box-shadow: inset 2px 0 0 0 rgba(var(--accent-rgb), 0.55);
 }
 
-html[data-theme="bloodmoon"] .date-tile {
-  background: linear-gradient(180deg, rgba(255, 110, 110, 0.07), rgba(67, 0, 9, 0.16));
+html[data-theme="ember"] .task.p-high:hover {
+  box-shadow: inset 3px 0 0 0 var(--accent), 0 10px 30px -22px rgba(var(--accent-rgb), 0.7);
 }
 
-html[data-theme="bloodmoon"] .task {
-  background:
-    linear-gradient(180deg, rgba(255, 100, 100, 0.055), rgba(255, 100, 100, 0.012)),
-    var(--panel);
+html[data-theme="ember"] .solid-btn:hover,
+html[data-theme="ember"] .solid-btn:focus-visible {
+  box-shadow: 4px 4px 0 rgba(var(--accent-rgb), 0.38);
 }
 
-html[data-theme="bloodmoon"] .task.is-done {
-  background:
-    linear-gradient(180deg, rgba(255, 100, 100, 0.02), rgba(255, 100, 100, 0.004)),
-    var(--panel);
+/* Ember's --accent-ink is warm white, so the inverted solid danger button
+   lands on a light fill; use the near-black danger ink there instead of the
+   light --danger tone. */
+html[data-theme="ember"] .danger-solid:hover,
+html[data-theme="ember"] .danger-solid:focus-visible {
+  color: var(--danger-ink);
 }
 
-html[data-theme="bloodmoon"] .task.is-completing {
-  background:
-    linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.05) 58%, transparent),
-    var(--panel);
+html[data-theme="ember"] .pass-node.is-current .pass-icon,
+html[data-theme="ember"] .pass-node.is-equipped .pass-icon {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 16px -4px rgba(var(--accent-rgb), 0.65);
 }
 
-html[data-theme="bloodmoon"] .task-check,
-html[data-theme="bloodmoon"] .edit-priorities,
-html[data-theme="bloodmoon"] .edit-title,
-html[data-theme="bloodmoon"] .edit-tags,
-html[data-theme="bloodmoon"] .switch,
-html[data-theme="bloodmoon"] .week-marker,
-html[data-theme="bloodmoon"] .quest-icon,
-html[data-theme="bloodmoon"] .xp-bar,
-html[data-theme="bloodmoon"] .qbar {
-  background: var(--bm-well);
+html[data-theme="ember"] .quest.is-done .quest-icon,
+html[data-theme="ember"] .quest.is-claimed .quest-icon {
+  box-shadow: 0 0 12px -4px rgba(var(--accent-rgb), 0.65);
 }
 
-html[data-theme="bloodmoon"] .task-check {
-  border-color: rgba(255, 120, 120, 0.3);
+html[data-theme="ember"] .tier-ring::before {
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.45));
 }
 
-html[data-theme="bloodmoon"] .pass-icon {
-  border-color: rgba(255, 120, 120, 0.24);
-  background: var(--bm-well);
-  color: #8A6266;
+html[data-theme="ember"] .xp-bar-fill::after {
+  opacity: 0.26;
 }
 
-html[data-theme="bloodmoon"] .pass-reward {
-  color: #A18083;
+html[data-theme="ember"] .theme-dot,
+html[data-theme="ember"] .theme-swatch {
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.22);
 }
 
-html[data-theme="bloodmoon"] .pass-kind {
-  color: #86626A;
-}
-
-html[data-theme="bloodmoon"] .week-day:not(.has-clears):not(.is-future) .week-marker::after {
-  background: #6B3A40;
-}
-
-html[data-theme="bloodmoon"] .task-index {
-  color: #8A5F66;
-}
-
-html[data-theme="bloodmoon"] .task-index,
-html[data-theme="bloodmoon"] .task-check,
-html[data-theme="bloodmoon"] .week-marker {
-  font-variant-numeric: tabular-nums;
-}
-
-html[data-theme="bloodmoon"] .chip--tag,
-html[data-theme="bloodmoon"] .token,
-html[data-theme="bloodmoon"] .hud-btn,
-html[data-theme="bloodmoon"] .season-chip {
-  background: rgba(255, 110, 110, 0.045);
-}
-
-html[data-theme="bloodmoon"] .chip--tag {
-  border-color: rgba(255, 110, 110, 0.12);
-}
-
-html[data-theme="bloodmoon"] .task.is-completing .task-check {
-  background: var(--accent);
-}
-
-html[data-theme="bloodmoon"] .pass-node.is-unlocked .pass-icon,
-html[data-theme="bloodmoon"] .week-day.has-clears .week-marker,
-html[data-theme="bloodmoon"] .quest.is-done .quest-icon,
-html[data-theme="bloodmoon"] .task.is-done .task-check,
-html[data-theme="bloodmoon"] .task.is-completing .task-check {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-html[data-theme="bloodmoon"] .quest.is-done {
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(67, 0, 9, 0.22));
-}
-
-html[data-theme="bloodmoon"] .empty {
-  border-color: rgba(255, 120, 120, 0.2);
-  background:
-    radial-gradient(520px 190px at 50% 0%, rgba(var(--accent-rgb), 0.1), transparent 70%),
-    rgba(67, 0, 9, 0.16);
-}
-
-html[data-theme="bloodmoon"] .empty-icon {
-  background: rgba(67, 0, 9, 0.55);
-}
-
-/* ---------- Dialogs, toasts, overlays ---------- */
-
-html[data-theme="bloodmoon"] .modal::backdrop {
-  background: rgba(5, 0, 1, 0.84);
-}
-
-html[data-theme="bloodmoon"] .modal-inner {
-  background:
-    radial-gradient(560px 260px at 100% 0%, rgba(255, 59, 59, 0.12), transparent 70%),
-    radial-gradient(520px 320px at 0% 100%, rgba(67, 0, 9, 0.55), transparent 72%),
-    linear-gradient(180deg, var(--bm-modal-top), var(--bm-modal-bottom));
+/* Frost: cold edge highlight on hover/focus and a crisp rim on active marks. */
+html[data-theme="frost"] .panel:hover,
+html[data-theme="frost"] .capture:focus-within {
   box-shadow:
-    0 44px 130px -24px rgba(0, 0, 0, 0.98),
-    0 0 90px -40px rgba(255, 59, 59, 0.45),
-    inset 0 1px 0 rgba(255, 140, 140, 0.08);
+    0 0 0 1px rgba(var(--accent-rgb), 0.16),
+    0 14px 44px -24px rgba(var(--accent-rgb), 0.5);
 }
 
-html[data-theme="bloodmoon"] .toast {
-  background: var(--bm-toast);
-  box-shadow:
-    0 18px 50px -12px rgba(0, 0, 0, 0.92),
-    0 0 34px -18px rgba(255, 59, 59, 0.55),
-    inset 0 1px 0 rgba(255, 140, 140, 0.08);
+html[data-theme="frost"] .task:hover {
+  box-shadow: inset 2px 0 0 0 rgba(var(--accent-rgb), 0.5);
 }
 
-html[data-theme="bloodmoon"] .xp-float--quest {
-  background: rgba(22, 3, 6, 0.92);
+html[data-theme="frost"] .pass-node.is-current .pass-icon,
+html[data-theme="frost"] .pass-node.is-equipped .pass-icon {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 14px -5px rgba(var(--accent-rgb), 0.55);
 }
 
-html[data-theme="bloodmoon"] .tier-up {
-  background:
-    radial-gradient(720px 520px at 50% 45%, rgba(255, 59, 59, 0.26), rgba(67, 0, 9, 0.35) 45%, transparent 72%),
-    rgba(5, 0, 1, 0.86);
-}
-
-html[data-theme="bloodmoon"] .tier-up-card {
-  background:
-    radial-gradient(420px 240px at 50% 0%, rgba(255, 59, 59, 0.16), transparent 72%),
-    linear-gradient(180deg, #2C070D, #0D0203);
-  box-shadow:
-    0 44px 130px -22px rgba(0, 0, 0, 0.96),
-    0 0 130px -30px rgba(255, 59, 59, 0.7),
-    inset 0 1px 0 rgba(255, 140, 140, 0.1);
-}
-
-html[data-theme="bloodmoon"] .theme-option:disabled .theme-swatch {
-  background: #200A0D;
-  color: #7A565B;
-}
-
-html[data-theme="bloodmoon"] .danger-btn {
-  color: #FFA996;
-}
-
-html[data-theme="bloodmoon"] .chip--carried {
-  border-color: rgba(255, 170, 96, 0.26);
-  background: rgba(255, 150, 80, 0.09);
-  color: #FFB27A;
-}
-
-html[data-theme="bloodmoon"] .stat.is-risk .stat-flame {
-  color: #FFB27A;
-}
-
-html[data-theme="bloodmoon"] .stat.is-risk .stat-value {
-  color: #FFD2A6;
+html[data-theme="frost"] .tier-ring::before {
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.38));
 }

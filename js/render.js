@@ -6,6 +6,13 @@
 
 const els = {
   app: document.getElementById('app'),
+  topbar: document.getElementById('topbar'),
+  themeSwitch: document.getElementById('themeSwitch'),
+  themeToggle: document.getElementById('themeToggle'),
+  themeToggleName: document.getElementById('themeToggleName'),
+  themeDot: document.getElementById('themeDot'),
+  themeMenu: document.getElementById('themeMenu'),
+  themeMenuOptions: document.getElementById('themeMenuOptions'),
   headerClock: document.getElementById('headerClock'),
   soundToggle: document.getElementById('soundToggle'),
   soundLabel: document.getElementById('soundLabel'),
@@ -199,11 +206,23 @@ function formatFullDate(timestamp) {
 
 function setTheme(themeId) {
   const theme = getTheme(themeId);
-  const root = document.documentElement.style;
-  root.setProperty('--accent', theme.accent);
-  root.setProperty('--accent-rgb', theme.rgb);
-  root.setProperty('--accent-ink', theme.ink);
-  document.documentElement.dataset.theme = theme.id;
+  const root = document.documentElement;
+  const changed = root.dataset.theme !== theme.id;
+  root.dataset.theme = theme.id;
+
+  // Persist for the pre-paint boot script and for signed-out screens.
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme.id);
+  } catch (err) {
+    // Storage can be blocked; the theme still applies for this tab.
+  }
+
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme.bg);
+
+  if (changed) {
+    window.dispatchEvent(new CustomEvent('grind:themechange', { detail: { id: theme.id, theme } }));
+  }
 }
 
 /* ---------- Header + clock ---------- */
@@ -420,7 +439,7 @@ function renderPass(options = {}) {
       status: ariaStatus,
     });
 
-    nodes.push(`<div class="${classes.join(' ')}" role="listitem" data-tier="${nodeTier}" aria-label="${escapeHtml(ariaLabel)}">
+    nodes.push(`<div class="${classes.join(' ')}" role="listitem" data-tier="${nodeTier}" style="--i:${nodeTier - 1}" aria-label="${escapeHtml(ariaLabel)}">
       <span class="pass-icon" aria-hidden="true"><svg class="icon"><use href="#${reward.icon}"></use></svg></span>
       <span class="pass-tier" aria-hidden="true">${escapeHtml(t('pass.tier', { tier: padNum(nodeTier) }))}</span>
       <span class="pass-reward" aria-hidden="true">${escapeHtml(name)}</span>
@@ -527,7 +546,7 @@ function taskItemHTML(task, index, today) {
     ? t('task.xpBanked')
     : t('task.xpPrompt', { xp: toLocaleDigits(priority.xp) });
 
-  return `<li class="${classes.join(' ')}" data-id="${task.id}">
+  return `<li class="${classes.join(' ')}" data-id="${task.id}" style="--i:${index}">
     <span class="task-index" aria-hidden="true">${padNum(index + 1)}</span>
     <button type="button" class="task-check" role="checkbox" aria-checked="${task.completed}" aria-label="${escapeHtml(checkLabel)}" data-action="toggle" title="${escapeHtml(task.completed ? t('task.toggleTitleDone') : t('task.toggleTitleOpen'))}">
       <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -623,6 +642,11 @@ function renderTasks() {
 
 function titleIconName(titleId) {
   if (titleId === 'rookie') return 'i-flag';
+  if (titleId === 'grinder') return 'i-target';
+  if (titleId === 'machine') return 'i-sliders';
+  if (titleId === 'relentless') return 'i-refresh';
+  if (titleId === 'iron') return 'i-corner';
+  if (titleId === 'apex') return 'i-spark';
   if (titleId === 'boss' || titleId === 'mythic') return 'i-crown';
   return 'i-award';
 }
@@ -633,10 +657,61 @@ function lockerMeta(tierValue, isUnlocked, isEquipped) {
   return tierValue === 1 ? t('locker.meta.starter') : t('locker.meta.tier', { tier: padNum(tierValue) });
 }
 
+function themeChoiceStyle(theme) {
+  return `--sw-bg:${theme.bg};--sw-surface:${theme.surface};--sw-accent:${theme.accent};--sw-text:${theme.text};--sw-muted:${theme.muted}`;
+}
+
+function themeSwatchHTML(theme) {
+  return `<span class="theme-swatch" aria-hidden="true" style="${themeChoiceStyle(theme)}">
+    <span class="swatch-line swatch-line--a"></span>
+    <span class="swatch-line swatch-line--b"></span>
+    <span class="swatch-line swatch-line--d"></span>
+    <span class="swatch-line swatch-line--c"></span>
+    <span class="swatch-block"></span>
+  </span>`;
+}
+
+function renderThemeControls() {
+  if (!els.themeToggle || !els.themeMenuOptions) return;
+  const current = getTheme(state.settings.themeId);
+  const name = themeName(current);
+
+  if (els.themeToggleName) els.themeToggleName.textContent = name.toUpperCase();
+  if (els.themeDot) els.themeDot.setAttribute('style', themeChoiceStyle(current));
+  if (els.themeToggle) {
+    const label = t('theme.switchAria', { name });
+    els.themeToggle.setAttribute('aria-label', label);
+    els.themeToggle.title = label;
+  }
+
+  els.themeMenuOptions.innerHTML = THEMES.map((theme) => {
+    const active = theme.id === current.id;
+    const desc = t(`theme.${theme.id}.desc`);
+    return `<button type="button" class="theme-choice${active ? ' is-active' : ''}" role="option" aria-selected="${active}" data-theme-id="${theme.id}" style="${themeChoiceStyle(theme)}">
+      ${themeSwatchHTML(theme)}
+      <span class="theme-choice-text">
+        <span class="theme-choice-name">${escapeHtml(themeName(theme))}</span>
+        <span class="theme-choice-desc">${escapeHtml(desc)}</span>
+      </span>
+      <svg class="option-check theme-choice-check" aria-hidden="true"><use href="#i-check"></use></svg>
+    </button>`;
+  }).join('');
+
+  // The signed-out gate carries its own compact theme chips so visitors can try themes.
+  const authThemes = document.getElementById('authThemeOptions');
+  if (authThemes) {
+    authThemes.innerHTML = THEMES.map((theme) => {
+      const active = theme.id === current.id;
+      const label = themeName(theme);
+      return `<button type="button" class="auth-theme-btn${active ? ' is-active' : ''}" data-theme-id="${theme.id}" aria-pressed="${active}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="${themeChoiceStyle(theme)}"><span class="auth-theme-chip" aria-hidden="true"></span></button>`;
+    }).join('');
+  }
+}
+
 function renderLocker() {
   const tier = getTier(state.totalXp);
   const unlockedTitleCount = TITLES.filter((title) => title.tier <= tier).length;
-  const unlockedThemeCount = THEMES.filter((theme) => theme.tier <= tier).length;
+  const unlockedThemeCount = THEMES.length;
 
   els.titleCount.textContent = t('locker.unlockedCount', {
     unlocked: toLocaleDigits(unlockedTitleCount),
@@ -667,20 +742,15 @@ function renderLocker() {
   }).join('');
 
   els.themeOptions.innerHTML = THEMES.map((theme) => {
-    const unlocked = theme.tier <= tier;
     const equipped = state.settings.themeId === theme.id;
     const name = themeName(theme);
-    const meta = lockerMeta(theme.tier, unlocked, equipped);
     const classes = ['theme-option'];
     if (equipped) classes.push('is-equipped');
-    const icon = unlocked ? (theme.icon || 'i-bolt') : 'i-lock';
-    const aria = unlocked ? '' : ` aria-label="${escapeHtml(t('locker.themeLockedAria', { name, tier: toLocaleDigits(theme.tier) }))}"`;
-    const style = `--swatch:${theme.accent};--swatch-ink:${theme.ink};--swatch-bg:${theme.swatch || theme.accent};--swatch-fg:${theme.swatchInk || theme.ink}`;
-    return `<button type="button" class="${classes.join(' ')}" data-theme-id="${theme.id}" aria-pressed="${equipped}"${unlocked ? '' : ' disabled'}${aria} style="${style}">
-      <span class="theme-swatch" aria-hidden="true"><svg class="icon ${unlocked ? 'icon--fill' : ''}"><use href="#${icon}"></use></svg></span>
+    return `<button type="button" class="${classes.join(' ')}" data-theme-id="${theme.id}" aria-pressed="${equipped}" style="${themeChoiceStyle(theme)}">
+      ${themeSwatchHTML(theme)}
       <span class="option-text">
         <span class="option-name">${escapeHtml(name)}</span>
-        <span class="option-meta">${escapeHtml(meta)}</span>
+        <span class="option-meta">${escapeHtml(t(`theme.${theme.id}.desc`))}</span>
       </span>
       <svg class="option-check" aria-hidden="true"><use href="#i-check"></use></svg>
     </button>`;
@@ -746,6 +816,7 @@ function renderAll() {
   renderTasks();
   renderSoundControls();
   renderLanguageControls();
+  renderThemeControls();
   renderAccountUi();
   updateClock();
 }

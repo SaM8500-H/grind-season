@@ -87,7 +87,8 @@ function ensureCurrentDay() {
     state.seasonNumber += 1;
     state.seasonStart = today;
     state.totalXp = 0;
-    state.settings.themeId = 'volt';
+    // Themes are a free display preference, so a new season keeps the current one.
+    state.settings.themeId = getTheme(state.settings.themeId).id;
     state.settings.titleId = 'rookie';
     state.daily = makeDaily(today);
     pruneActivity(today);
@@ -103,10 +104,10 @@ function ensureCurrentDay() {
   }
 
   const tier = getTier(state.totalXp);
-  const themeOk = THEMES.some((theme) => theme.id === state.settings.themeId && theme.tier <= tier);
+  const themeOk = isThemeId(state.settings.themeId);
   const titleOk = TITLES.some((title) => title.id === state.settings.titleId && title.tier <= tier);
   if (!themeOk) {
-    state.settings.themeId = 'volt';
+    state.settings.themeId = DEFAULT_THEME;
     result.changed = true;
   }
   if (!titleOk) {
@@ -180,7 +181,7 @@ function getDailyProgress(quest) {
 
 function isRewardUnlocked(reward, tier = getTier(state.totalXp)) {
   const titleOk = !reward.title || reward.title === 'rookie' || TITLES.some((title) => title.id === reward.title && title.tier <= tier);
-  const themeOk = !reward.theme || reward.theme === 'volt' || THEMES.some((theme) => theme.id === reward.theme && theme.tier <= tier);
+  const themeOk = !reward.theme || isThemeId(reward.theme);
   return titleOk && themeOk;
 }
 
@@ -190,8 +191,9 @@ function isRewardEquipped(reward) {
   return titleEquipped && themeEquipped;
 }
 
+/* Themes are a free visual preference, available from tier 1 in the top bar. */
 function isThemeUnlocked(theme) {
-  return theme.tier <= getTier(state.totalXp);
+  return Boolean(theme) && isThemeId(theme.id);
 }
 
 function isTitleUnlocked(title) {
@@ -223,8 +225,8 @@ function awardXp(amount) {
   for (let tier = beforeTier + 1; tier <= afterTier; tier += 1) {
     const reward = TIER_REWARDS[tier];
     if (!reward) continue;
-    // New loot is equipped automatically so the reward lands with a bang.
-    if (reward.theme) state.settings.themeId = reward.theme;
+    // New titles are equipped automatically so the reward lands with a bang.
+    // Themes are a free display preference and are never overwritten by a tier-up.
     if (reward.title) state.settings.titleId = reward.title;
     tierUps.push({ tier, reward });
   }
@@ -398,8 +400,8 @@ function setSoundEnabled(enabled) {
 }
 
 function equipTheme(themeId) {
+  if (!isThemeId(themeId)) return { ok: false };
   const theme = getTheme(themeId);
-  if (!isThemeUnlocked(theme)) return { ok: false };
   state.settings.themeId = theme.id;
   saveState();
   return { ok: true, theme };
@@ -415,7 +417,9 @@ function equipTitle(titleId) {
 
 function resetSeason() {
   const nextNumber = (state.seasonNumber || 1) + 1;
+  const keepTheme = getTheme(state.settings.themeId).id;
   state = makeDefaultState(nextNumber);
+  state.settings.themeId = keepTheme;
   ensureCurrentDay();
   saveState();
   return state;

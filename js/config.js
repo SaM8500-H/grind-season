@@ -11,6 +11,11 @@ const STORAGE_KEY = 'grind-season:v1';
 /* Schema version written to Firestore. */
 const CLOUD_SCHEMA = 2;
 
+/* Visual theme preference. Stored locally so the head boot script can apply it
+   before first paint, and mirrored into the signed-in board's settings.themeId. */
+const THEME_STORAGE_KEY = 'grind-season:theme';
+const DEFAULT_THEME = 'grind';
+
 const SEASON_DAYS = 30;
 const XP_PER_TIER = 150;
 const MAX_TIER = 12;
@@ -27,41 +32,57 @@ const PRIORITIES = {
 };
 const PRIORITY_ORDER = ['high', 'medium', 'low'];
 
+/* Themes are a free visual preference (never tier-gated). Each entry carries the
+   raw palette needed for theme pickers, the <meta name="theme-color"> value and
+   confetti; the rendered UI itself is driven by CSS tokens in css/themes.css. */
 const THEMES = [
-  { id: 'volt', tier: 1, accent: '#D7FF3F', rgb: '215, 255, 63', ink: '#0B0E04' },
-  { id: 'afterburner', tier: 2, accent: '#FF7A1F', rgb: '255, 122, 31', ink: '#1A0B02' },
-  { id: 'ultraviolet', tier: 4, accent: '#B18CFF', rgb: '177, 140, 255', ink: '#0B0618' },
-  /* Bloodmoon: black + blood. #430009 is the base oxblood from the user's swatch. */
-  { id: 'bloodmoon', tier: 5, accent: '#FF3B3B', rgb: '255, 59, 59', ink: '#160203', swatch: '#430009', swatchInk: '#FF4646' },
-  { id: 'cryo', tier: 6, accent: '#45E6FF', rgb: '69, 230, 255', ink: '#02141A' },
-  { id: 'rose', tier: 8, accent: '#FF5D9E', rgb: '255, 93, 158', ink: '#1E0511' },
-  { id: 'gold', tier: 10, accent: '#FFC83D', rgb: '255, 200, 61', ink: '#1A1002' },
-  { id: 'toxic', tier: 12, accent: '#2CFF9A', rgb: '44, 255, 154', ink: '#02140B' },
+  {
+    id: 'grind', bg: '#050505', surface: '#0B0B0B', accent: '#FFFFFF', ink: '#050505',
+    muted: '#ADADAD', text: '#F5F5F5', particle: '#EFEFEF',
+  },
+  {
+    id: 'bone', bg: '#EDE8DC', surface: '#E4DDCF', accent: '#111111', ink: '#F3EFE5',
+    muted: '#544E43', text: '#121212', particle: '#171512',
+  },
+  {
+    id: 'ember', bg: '#060404', surface: '#0E0A09', accent: '#BB2E26', ink: '#FFF1EC',
+    muted: '#A9998F', text: '#E6DDD6', particle: '#E48A76',
+  },
+  {
+    id: 'frost', bg: '#04060A', surface: '#080D16', accent: '#627FA9', ink: '#030712',
+    muted: '#93A3BA', text: '#E4EAF5', particle: '#9CB0CC',
+  },
 ];
 
 const TITLES = [
   { id: 'rookie', tier: 1 },
+  { id: 'grinder', tier: 2 },
   { id: 'warmup', tier: 3 },
+  { id: 'machine', tier: 4 },
   { id: 'streak', tier: 5 },
+  { id: 'relentless', tier: 6 },
   { id: 'focus', tier: 7 },
+  { id: 'iron', tier: 8 },
   { id: 'boss', tier: 9 },
+  { id: 'apex', tier: 10 },
   { id: 'unstoppable', tier: 11 },
   { id: 'mythic', tier: 12 },
 ];
 
+/* Every tier pays out a title. Themes are free and never overwrite your choice. */
 const TIER_REWARDS = {
-  1: { title: 'rookie', theme: 'volt', icon: 'i-flag', kind: 'starter' },
-  2: { theme: 'afterburner', icon: 'i-flame', kind: 'theme' },
+  1: { title: 'rookie', icon: 'i-flag', kind: 'starter' },
+  2: { title: 'grinder', icon: 'i-target', kind: 'title' },
   3: { title: 'warmup', icon: 'i-award', kind: 'title' },
-  4: { theme: 'ultraviolet', icon: 'i-palette', kind: 'theme' },
-  5: { title: 'streak', theme: 'bloodmoon', icon: 'i-flame', kind: 'both' },
-  6: { theme: 'cryo', icon: 'i-spark', kind: 'theme' },
-  7: { title: 'focus', icon: 'i-award', kind: 'title' },
-  8: { theme: 'rose', icon: 'i-palette', kind: 'theme' },
+  4: { title: 'machine', icon: 'i-sliders', kind: 'title' },
+  5: { title: 'streak', icon: 'i-flame', kind: 'title' },
+  6: { title: 'relentless', icon: 'i-refresh', kind: 'title' },
+  7: { title: 'focus', icon: 'i-target', kind: 'title' },
+  8: { title: 'iron', icon: 'i-corner', kind: 'title' },
   9: { title: 'boss', icon: 'i-crown', kind: 'title' },
-  10: { theme: 'gold', icon: 'i-palette', kind: 'theme' },
+  10: { title: 'apex', icon: 'i-spark', kind: 'title' },
   11: { title: 'unstoppable', icon: 'i-award', kind: 'title' },
-  12: { theme: 'toxic', title: 'mythic', icon: 'i-crown', kind: 'both' },
+  12: { title: 'mythic', icon: 'i-crown', kind: 'title' },
 };
 
 const DAILY_QUESTS = [
@@ -177,6 +198,11 @@ function getTheme(id) {
   return THEMES.find((theme) => theme.id === id) || THEMES[0];
 }
 
+/** True only for the four current theme ids (legacy ids like 'volt' are not). */
+function isThemeId(id) {
+  return THEMES.some((theme) => theme.id === id);
+}
+
 function getTitle(id) {
   return TITLES.find((title) => title.id === id) || TITLES[0];
 }
@@ -273,7 +299,7 @@ function makeDefaultState(seasonNumber = 1) {
     daily: makeDaily(dateKey()),
     settings: {
       sound: true,
-      themeId: 'volt',
+      themeId: DEFAULT_THEME,
       titleId: 'rookie',
     },
   };
@@ -366,9 +392,9 @@ function sanitizeState(raw) {
   base.settings.sound = settings.sound !== false;
 
   const tier = getTier(base.totalXp);
-  const themeUnlocked = THEMES.some((theme) => theme.id === settings.themeId && theme.tier <= tier);
+  // Themes are free: keep any current theme, map legacy ids (volt, bloodmoon, …) to Grind.
+  base.settings.themeId = isThemeId(settings.themeId) ? settings.themeId : DEFAULT_THEME;
   const titleUnlocked = TITLES.some((title) => title.id === settings.titleId && title.tier <= tier);
-  base.settings.themeId = themeUnlocked ? settings.themeId : 'volt';
   base.settings.titleId = titleUnlocked ? settings.titleId : 'rookie';
 
   return base;

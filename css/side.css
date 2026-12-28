@@ -1,35 +1,55 @@
 /* ==========================================================================
-   GRIND SEASON — side column: panels, player card, daily quests, season pass
+   GRIND SEASON — SIDE COLUMN: player card, daily quests, season pass
    ========================================================================== */
 
 .side-col {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   min-width: 0;
 }
 
 .panel {
   position: relative;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: linear-gradient(180deg, rgba(22, 25, 30, 0.96), rgba(14, 16, 19, 0.985));
-  box-shadow:
-    0 22px 52px -36px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  padding: 20px;
+  border: 1px solid var(--hair);
+  background: var(--panel-bg);
   overflow: hidden;
+  transition: border-color var(--t-mid) var(--ease-mech);
+}
+
+/* Angular corner index — sharp accent triangle at the top-end corner. */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 4;
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  clip-path: polygon(100% 0, 100% 100%, 0 0);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.panel > * {
+  position: relative;
+  z-index: 3;
+}
+
+.panel:hover {
+  border-color: var(--hair-strong);
 }
 
 .panel-head {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 10px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
+  padding-inline-end: 12px;
 }
 
 .panel-label {
@@ -38,109 +58,124 @@
   gap: 5px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
+  font-size: var(--fs-mono);
+  font-weight: 700;
+  letter-spacing: 0.14em;
   line-height: 1.4;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
+.panel-label .slash {
+  color: var(--accent-text);
+  letter-spacing: -0.04em;
+}
+
 .text-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 4px 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   line-height: 1.2;
+  text-transform: uppercase;
   white-space: nowrap;
-  transition: color 0.18s ease;
+}
+
+.text-btn::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 190ms var(--ease-mech);
 }
 
 .text-btn .icon {
   width: 13px;
   height: 13px;
-  transition: transform 0.18s var(--ease-out);
+  transition: transform 160ms var(--ease-mech);
 }
 
-.text-btn:hover .icon {
+.text-btn:hover::after,
+.text-btn:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.text-btn:hover .icon,
+.text-btn:focus-visible .icon {
   transform: translateX(3px);
 }
 
-/* ---------- Player card ---------- */
+/* ==========================================================================
+   PLAYER CARD
+   ========================================================================== */
 
 .player-card {
-  padding: 22px 22px 20px;
+  padding: 20px 20px 18px;
 }
 
+/* Diagonal hatch wedge at the top-end corner. */
 .player-card::before {
   content: '';
   position: absolute;
-  top: -170px;
-  right: -130px;
-  width: 330px;
-  height: 330px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.22), transparent 68%);
-  pointer-events: none;
-  transition: background 0.3s ease;
-}
-
-.player-card::after {
-  content: '';
-  position: absolute;
   top: 0;
-  right: 0;
-  width: 170px;
-  height: 140px;
-  background: repeating-linear-gradient(135deg, rgba(var(--accent-rgb), 0.16) 0 1px, transparent 1px 9px);
+  inset-inline-end: 0;
+  width: 150px;
+  height: 104px;
+  background: repeating-linear-gradient(135deg, rgba(var(--accent-rgb), 0.22) 0 1px, transparent 1px 8px);
   clip-path: polygon(100% 0, 100% 100%, 0 0);
+  opacity: 0.55;
   pointer-events: none;
-  opacity: 0.75;
-}
-
-.player-card > * {
-  position: relative;
-  z-index: 1;
 }
 
 .player-main {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
 }
 
 .tier-ring {
+  --ring-tick: var(--hair-strong);
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 126px;
-  height: 126px;
+  width: 124px;
+  height: 124px;
 }
 
+/* Four square corner brackets frame the dial. */
 .tier-ring::before {
   content: '';
   position: absolute;
-  inset: -7px;
-  border: 1px dashed rgba(255, 255, 255, 0.12);
-  border-radius: 50%;
-  animation: spin 36s linear infinite;
+  inset: -4px;
+  background:
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 0 0 / 12px 1px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 0 0 / 1px 12px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 100% 0 / 12px 1px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 100% 0 / 1px 12px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 0 100% / 12px 1px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 0 100% / 1px 12px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 100% 100% / 12px 1px no-repeat,
+    linear-gradient(var(--ring-tick), var(--ring-tick)) 100% 100% / 1px 12px no-repeat;
   pointer-events: none;
+  transition: background 240ms linear;
 }
 
-.tier-ring::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.13), transparent 68%);
-  pointer-events: none;
+.tier-ring.is-max::before {
+  --ring-tick: var(--accent);
 }
 
 .tier-ring svg {
@@ -153,12 +188,12 @@
 
 .ring-track {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.085);
-  stroke-width: 9;
+  stroke: rgba(var(--line-rgb), 0.13);
+  stroke-width: 2;
 }
 
 .ring-track--inner {
-  stroke: rgba(255, 255, 255, 0.055);
+  stroke: rgba(var(--line-rgb), 0.16);
   stroke-width: 1;
   stroke-dasharray: 2 6;
 }
@@ -166,15 +201,15 @@
 .ring-fill {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 9;
-  stroke-linecap: round;
+  stroke-width: 5;
+  stroke-linecap: butt;
   stroke-dasharray: 326.726;
   stroke-dashoffset: 326.726;
   transform: rotate(-90deg);
   transform-origin: 62px 62px;
   opacity: 0;
-  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.5));
-  transition: stroke-dashoffset 0.85s var(--ease-out), stroke 0.3s ease, opacity 0.3s ease;
+  filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.4));
+  transition: stroke-dashoffset 850ms var(--ease-mech), opacity 300ms linear, stroke 300ms linear;
 }
 
 .tier-core {
@@ -187,23 +222,23 @@
 }
 
 .tier-cap {
-  margin-bottom: 2px;
+  margin-bottom: 3px;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 8.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .tier-num {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 46px;
+  font-size: 48px;
   font-weight: 400;
-  line-height: 0.95;
+  line-height: 0.9;
   letter-spacing: 0.01em;
-  text-shadow: 0 0 30px rgba(var(--accent-rgb), 0.22);
-  transition: color 0.3s ease;
+  transition: color 240ms linear;
 }
 
 .tier-ring.is-max .tier-num {
@@ -216,38 +251,44 @@
 }
 
 .player-tag {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px 6px;
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1.4;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .status-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  flex: none;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
+  animation: pulseDot 2.4s steps(2, jump-none) infinite;
 }
 
 .tag-sep {
-  color: #484D56;
+  color: var(--dim);
+  opacity: 0.55;
 }
 
 .player-title {
-  margin: 6px 0 11px;
+  position: relative;
+  z-index: 2;
+  margin: 6px 0 10px;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 2.55vw, 2.45rem);
+  font-size: clamp(1.85rem, 2.5vw, 2.4rem);
   font-weight: 400;
-  line-height: 0.98;
+  line-height: 0.96;
   letter-spacing: 0.015em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -269,31 +310,31 @@
 
 .xp-copy strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .xp-sep {
-  color: #51565F;
+  color: var(--dim);
 }
 
 .xp-next {
   display: inline-block;
-  margin-left: 4px;
-  color: var(--accent);
+  margin-inline-start: 4px;
+  color: var(--accent-text);
   font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
 .xp-bar {
   position: relative;
-  height: 10px;
+  height: 8px;
   margin-top: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  border-radius: 999px;
-  background: #07090B;
+  border: 1px solid var(--hair);
+  background: var(--field-bg);
   overflow: hidden;
 }
 
@@ -301,24 +342,25 @@
   position: relative;
   width: 0%;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.68), var(--accent));
-  transition: width 0.75s var(--ease-out), background 0.3s ease;
+  background: var(--accent);
   overflow: hidden;
+  transition: width 750ms var(--ease-mech), background-color 240ms linear;
 }
 
 .xp-bar-fill::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(115deg, transparent 0 7px, rgba(0, 0, 0, 0.17) 7px 8px);
+  background: repeating-linear-gradient(115deg, transparent 0 6px, rgba(var(--bg-rgb), 0.34) 6px 7px);
 }
+
+/* ---------- Stats ---------- */
 
 .player-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
 .stat {
@@ -326,19 +368,24 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 11px 12px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.028);
+  padding: 10px 11px 9px;
+  border: 1px solid var(--hair);
+  background: var(--row-bg);
+  transition: border-color var(--t-fast) linear;
+}
+
+.stat:hover {
+  border-color: var(--hair-strong);
 }
 
 .stat-label {
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: 700;
+  letter-spacing: 0.13em;
   line-height: 1.2;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -348,10 +395,10 @@
   gap: 4px;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 27px;
+  font-size: var(--fs-stat);
   font-weight: 400;
   letter-spacing: 0.01em;
-  line-height: 1;
+  line-height: 0.95;
   white-space: nowrap;
 }
 
@@ -359,39 +406,46 @@
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 8px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .stat-flame {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   align-self: center;
-  color: #FF8A3D;
-  fill: rgba(255, 138, 61, 0.2);
+  color: var(--accent-text);
+  fill: rgba(var(--accent-rgb), 0.16);
   stroke-width: 2;
-  transition: color 0.25s ease, fill 0.25s ease, opacity 0.25s ease;
+  transition: color 220ms linear, fill 220ms linear, opacity 220ms linear;
 }
 
 .stat.is-cold .stat-flame {
   color: var(--dim);
   fill: none;
-  opacity: 0.65;
+  opacity: 0.7;
+}
+
+.stat.is-active .stat-flame {
+  fill: rgba(var(--accent-rgb), 0.22);
 }
 
 .stat.is-risk .stat-flame {
-  color: #FFC46B;
-  fill: rgba(255, 196, 107, 0.12);
+  fill: rgba(var(--accent-rgb), 0.3);
+  animation: pulseDot 1.1s steps(2, jump-none) infinite;
 }
 
 .stat.is-risk .stat-value {
-  color: #FFD79A;
+  color: var(--accent-text);
 }
 
+/* ---------- Week strip ---------- */
+
 .week {
-  margin-top: 17px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
 }
 
 .week-head {
@@ -402,22 +456,23 @@
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1.3;
+  text-transform: uppercase;
 }
 
 .week-summary {
-  color: var(--accent);
-  letter-spacing: 0.06em;
+  color: var(--accent-text);
+  letter-spacing: 0.07em;
   white-space: nowrap;
 }
 
 .week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 11px;
+  gap: 5px;
+  margin-top: 10px;
 }
 
 .week-day {
@@ -425,83 +480,86 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .week-day-label {
   color: var(--dim);
   font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   line-height: 1.2;
   text-transform: uppercase;
 }
 
 .week-day.is-today .week-day-label {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .week-marker {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #0B0D10;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hair);
+  background: var(--field-bg);
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  transition: background-color 200ms linear, border-color 200ms linear, color 200ms linear;
 }
 
 .week-day:not(.has-clears):not(.is-future) .week-marker::after {
   content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #3E434D;
+  width: 4px;
+  height: 4px;
+  background: var(--dim);
+  opacity: 0.65;
 }
 
 .week-day.has-clears .week-marker {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 700;
-  box-shadow: 0 6px 18px -8px rgba(var(--accent-rgb), 0.55);
 }
 
 .week-day.is-today .week-marker {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
+}
+
+.week-day.is-today:not(.has-clears) .week-marker {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .week-day.is-today:not(.has-clears) .week-marker::after {
   background: var(--accent);
-  opacity: 0.75;
+  opacity: 1;
 }
 
 .week-day.is-today.has-clears .week-marker {
-  box-shadow:
-    0 0 0 3px rgba(var(--accent-rgb), 0.16),
-    0 0 22px -4px rgba(var(--accent-rgb), 0.55);
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
 }
 
 .week-day.is-future {
-  opacity: 0.34;
+  opacity: 0.36;
 }
 
 .week-day.is-future .week-marker {
   border-style: dashed;
 }
 
-/* ---------- Daily quests ---------- */
+/* ==========================================================================
+   DAILY QUESTS
+   ========================================================================== */
 
 .quests-card {
-  padding: 21px 22px 18px;
+  padding: 20px 20px 16px;
 }
 
 .reset-chip {
@@ -511,9 +569,10 @@
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.07em;
   line-height: 1.4;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -524,9 +583,9 @@
 }
 
 .reset-chip strong {
-  margin-left: 2px;
+  margin-inline-start: 2px;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -538,47 +597,55 @@
 
 .quest {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.024);
-  transition: border-color 0.25s ease, background-color 0.25s ease;
+  padding: 10px 11px;
+  border: 1px solid var(--hair);
+  background: var(--row-bg);
+  overflow: hidden;
+  transition: border-color var(--t-fast) linear, background-color var(--t-fast) linear;
+}
+
+.quest:hover {
+  border-color: var(--hair-strong);
 }
 
 .quest.is-done {
-  border-color: rgba(var(--accent-rgb), 0.3);
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.095), rgba(var(--accent-rgb), 0.025));
+  border-color: rgba(var(--accent-rgb), 0.32);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.1), rgba(var(--accent-rgb), 0.02));
 }
 
 .quest.is-claiming {
-  animation: questFlash 0.8s ease-out;
+  animation: questFlash 800ms var(--ease-mech);
+}
+
+@keyframes questFlash {
+  0% { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  100% { border-color: rgba(var(--accent-rgb), 0.32); box-shadow: inset 0 0 0 0 transparent; }
 }
 
 .quest-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: #0B0D10;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hair);
+  background: var(--field-bg);
   color: var(--muted);
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+  transition: background-color 200ms linear, border-color 200ms linear, color 200ms linear;
 }
 
 .quest-icon .icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .quest.is-done .quest-icon {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 6px 18px -8px rgba(var(--accent-rgb), 0.55);
 }
 
 .quest-info {
@@ -613,30 +680,28 @@
 .qbar {
   flex: 1;
   height: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 999px;
-  background: #07090B;
+  border: 1px solid var(--hair);
+  background: var(--field-bg);
   overflow: hidden;
 }
 
 .qbar-fill {
   width: 0%;
   height: 100%;
-  border-radius: 999px;
   background: var(--accent);
-  transition: width 0.5s var(--ease-out), background-color 0.3s ease;
+  transition: width 500ms var(--ease-mech), background-color 240ms linear;
 }
 
 .qcount {
-  min-width: 24px;
+  min-width: 26px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 9.5px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   line-height: 1.2;
-  text-align: right;
+  text-align: end;
 }
 
 .quest-reward {
@@ -645,18 +710,17 @@
   align-items: center;
   gap: 3px;
   margin-top: 1px;
-  padding: 5px 7px;
-  border: 1px solid rgba(var(--accent-rgb), 0.2);
-  border-radius: 7px;
-  background: rgba(var(--accent-rgb), 0.075);
-  color: var(--accent);
+  padding: 4px 6px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  background: rgba(var(--accent-rgb), 0.06);
+  color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.2;
   white-space: nowrap;
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: background-color 200ms linear, border-color 200ms linear, color 200ms linear;
 }
 
 .quest-reward .icon {
@@ -672,49 +736,22 @@
 }
 
 .panel-note {
-  margin: 14px 2px 0;
+  margin: 13px 2px 0;
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.025em;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
-/* ---------- Season pass ---------- */
+/* ==========================================================================
+   SEASON PASS
+   ========================================================================== */
 
 .pass-card {
-  margin-top: 24px;
-  padding: 24px 26px 14px;
-}
-
-.pass-card::before {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 190px;
-  background: radial-gradient(640px 180px at 82% 130%, rgba(var(--accent-rgb), 0.17), transparent 70%);
-  pointer-events: none;
-}
-
-.pass-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 240px;
-  height: 110px;
-  background: repeating-linear-gradient(135deg, rgba(var(--accent-rgb), 0.13) 0 1px, transparent 1px 9px);
-  clip-path: polygon(100% 0, 100% 100%, 0 0);
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-.pass-card > * {
-  position: relative;
-  z-index: 1;
+  margin-top: 22px;
+  padding: 22px 24px 12px;
 }
 
 .pass-head {
@@ -723,7 +760,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px 24px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
+  padding-inline-end: 14px;
 }
 
 .pass-heading h2 {
@@ -732,7 +770,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.5vw, 2.2rem);
   font-weight: 400;
-  line-height: 1.04;
+  line-height: 1.02;
   letter-spacing: 0.015em;
   text-transform: uppercase;
 }
@@ -745,7 +783,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 8px 12px;
 }
 
 .pass-xp {
@@ -755,6 +793,7 @@
   font-weight: 500;
   letter-spacing: 0.05em;
   line-height: 1.4;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -762,20 +801,22 @@
   color: var(--text);
   font-size: 11.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .days-left {
-  padding: 7px 10px;
-  border: 1px solid rgba(var(--accent-rgb), 0.3);
-  border-radius: 8px;
-  background: rgba(var(--accent-rgb), 0.075);
-  color: var(--accent);
+  padding: 6px 9px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.2;
+  text-transform: uppercase;
   white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
 }
 
 .pass-track-wrap {
@@ -784,21 +825,20 @@
 
 .pass-track {
   display: flex;
-  padding: 4px 2px 10px;
+  padding: 6px 2px 12px;
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--accent-rgb), 0.35) transparent;
+  scrollbar-color: var(--hair-strong) transparent;
   scroll-snap-type: x proximity;
   scroll-behavior: smooth;
 }
 
 .pass-track::-webkit-scrollbar {
-  height: 6px;
+  height: 5px;
 }
 
 .pass-track::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.32);
+  background: var(--hair-strong);
 }
 
 .pass-track::-webkit-scrollbar-track {
@@ -808,11 +848,11 @@
 .pass-node {
   position: relative;
   display: flex;
-  flex: 1 0 96px;
+  flex: 1 0 98px;
   flex-direction: column;
   align-items: center;
-  min-width: 96px;
-  padding: 8px 5px 6px;
+  min-width: 98px;
+  padding: 4px 5px 6px;
   text-align: center;
   scroll-snap-align: center;
 }
@@ -820,18 +860,31 @@
 .pass-node:not(:first-child)::before {
   content: '';
   position: absolute;
-  top: 28px;
+  top: 24px;
   right: 50%;
   z-index: 0;
   width: 100%;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.09);
-  transition: background-color 0.4s ease;
+  height: 1px;
+  background: var(--hair-strong);
+  transition: background-color 360ms linear;
 }
 
 .pass-node.is-unlocked:not(:first-child)::before {
   background: var(--accent);
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+/* Current tier marker — sharp tick above the node. */
+.pass-node.is-current::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-top-color: var(--accent);
+  transform: translateX(-50%);
 }
 
 .pass-icon {
@@ -841,11 +894,11 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1.5px solid #2E323A;
-  border-radius: 50%;
-  background: #0B0D10;
-  color: #5F656F;
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, transform 0.3s var(--ease-pop);
+  border: 1px solid var(--hair-strong);
+  background: var(--field-bg);
+  color: var(--dim);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  transition: background-color 220ms linear, border-color 220ms linear, color 220ms linear, transform 220ms var(--ease-mech);
 }
 
 .pass-icon .icon {
@@ -857,37 +910,27 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 6px 18px -8px rgba(var(--accent-rgb), 0.6);
 }
 
 .pass-node.is-current .pass-icon {
-  box-shadow:
-    0 0 0 4px rgba(var(--accent-rgb), 0.14),
-    0 0 26px -2px rgba(var(--accent-rgb), 0.5);
-}
-
-.pass-node.is-current .pass-icon::after {
-  content: '';
-  position: absolute;
-  inset: -7px;
-  border: 1px dashed rgba(var(--accent-rgb), 0.55);
-  border-radius: 50%;
-  animation: spin 16s linear infinite;
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+  transform: translateY(-1px);
 }
 
 .pass-tier {
-  margin-top: 10px;
+  margin-top: 9px;
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: 8.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.13em;
   line-height: 1.3;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .pass-node.is-unlocked .pass-tier {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pass-reward {
@@ -895,12 +938,12 @@
   align-items: center;
   justify-content: center;
   min-height: 2.4em;
-  margin-top: 4px;
-  color: #797F89;
+  margin-top: 3px;
+  color: var(--dim);
   font-family: var(--font-body);
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -910,8 +953,8 @@
 }
 
 .pass-kind {
-  margin-top: 3px;
-  color: #5B616B;
+  margin-top: 2px;
+  color: var(--dim);
   font-family: var(--font-mono);
   font-size: 8px;
   font-weight: 600;
@@ -926,5 +969,5 @@
 }
 
 .pass-node.is-equipped .pass-kind {
-  color: var(--accent);
+  color: var(--accent-text);
 }

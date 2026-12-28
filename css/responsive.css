@@ -1,39 +1,57 @@
 /* ==========================================================================
-   GRIND SEASON — responsive + reduced motion
+   GRIND SEASON — RESPONSIVE + MOTION PREFERENCES
    ========================================================================== */
 
 @media (max-width: 1280px) {
+  .topbar-clock {
+    display: none;
+  }
+
   .player-main {
     gap: 15px;
   }
 
   .tier-ring {
-    width: 108px;
-    height: 108px;
+    width: 110px;
+    height: 110px;
   }
 
   .tier-num {
-    font-size: 39px;
+    font-size: 40px;
   }
 
   .tier-cap {
-    font-size: 7.5px;
+    font-size: 8px;
   }
 
   .player-title {
-    font-size: clamp(1.75rem, 2.2vw, 2.15rem);
+    font-size: clamp(1.75rem, 2.2vw, 2.1rem);
+  }
+}
+
+@media (max-width: 1180px) {
+  .topbar {
+    gap: 12px;
+  }
+
+  #signOutBtn .hud-btn-label,
+  #soundToggle .hud-btn-label {
+    display: none;
+  }
+
+  #signOutBtn,
+  #soundToggle {
+    width: 36px;
+    padding: 0;
+  }
+
+  .account-chip {
+    max-width: 150px;
   }
 }
 
 @media (max-width: 1120px) {
-  .topbar-clock {
-    display: none;
-  }
-
-  .capture-kbd-hint {
-    display: none;
-  }
-
+  .capture-kbd-hint,
   .hints-tip {
     display: none;
   }
@@ -42,23 +60,23 @@
 @media (max-width: 1060px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 22px;
   }
 
   .side-col {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 20px;
+    gap: 18px;
   }
 
   .player-main {
-    gap: 20px;
+    gap: 18px;
   }
 
   .tier-ring {
-    width: 126px;
-    height: 126px;
+    width: 124px;
+    height: 124px;
   }
 
   .tier-num {
@@ -66,11 +84,39 @@
   }
 
   .player-title {
-    font-size: 2.35rem;
+    font-size: 2.3rem;
   }
 
   .pass-card {
     margin-top: 20px;
+  }
+}
+
+@media (max-width: 980px) {
+  .topbar-meta {
+    display: none;
+  }
+
+  .account-chip {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .account-name {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    width: min(620px, 100%);
+  }
+
+  .auth-hero h1 {
+    font-size: clamp(2.6rem, 8.6vw, 4rem);
   }
 }
 
@@ -79,26 +125,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .topbar-meta {
-    gap: 10px;
-  }
-
   .howto-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-points {
+    gap: 9px;
+    margin-top: 18px;
   }
 }
 
 @media (max-width: 760px) {
-  .topbar {
-    height: 68px;
+  :root {
+    --topbar-h: 64px;
   }
 
-  .topbar-meta {
-    display: none;
+  .topbar {
+    gap: 10px;
   }
 
   .layout {
-    margin-top: 22px;
+    margin-top: 20px;
   }
 
   .date-tile {
@@ -114,7 +161,7 @@
   }
 
   .intro h1 {
-    font-size: clamp(2.7rem, 13.2vw, 5rem);
+    font-size: clamp(2.9rem, 13vw, 5rem);
   }
 
   .intro-sub {
@@ -123,8 +170,8 @@
   }
 
   .capture {
+    margin-bottom: 20px;
     padding: 14px 13px 12px;
-    margin-bottom: 22px;
   }
 
   .capture-head {
@@ -139,6 +186,12 @@
 
   .capture-prompt {
     width: 24px;
+    height: 24px;
+  }
+
+  .capture-prompt .logo-svg {
+    width: 22px;
+    height: 22px;
   }
 
   .capture-input {
@@ -172,8 +225,8 @@
 
 @media (max-width: 620px) {
   .hud-btn {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     padding: 0;
   }
 
@@ -181,37 +234,88 @@
     display: none;
   }
 
+  #signOutBtn,
+  #langToggle {
+    display: none;
+  }
+
+  .account-chip {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .topbar {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
   .brand-word {
-    font-size: 21px;
+    font-size: 20px;
   }
 
   .brand-mark {
-    width: 33px;
-    height: 33px;
+    width: 32px;
+    height: 32px;
+    padding: 3px;
   }
 
-  .brand-mark .icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .footer {
-    padding-top: 20px;
+  /* The dropdown anchors to the viewport on phones so it never clips. */
+  .theme-menu {
+    position: fixed;
+    top: calc(var(--topbar-h) + 8px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
   }
 
   .footer-mid {
     display: none;
   }
+
+  .auth-gate {
+    padding: 16px 14px 28px;
+  }
+
+  .auth-brand-row {
+    margin-bottom: 18px;
+  }
+
+  .auth-points {
+    display: none;
+  }
+
+  .auth-hero h1 {
+    font-size: clamp(2.4rem, 10vw, 3.4rem);
+  }
+
+  .auth-hero-sub {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+
+  .auth-note {
+    margin-top: 16px;
+  }
+
+  .auth-card {
+    padding: 20px 16px 16px;
+    box-shadow: 5px 5px 0 var(--hard-shadow-soft);
+  }
 }
 
 @media (max-width: 560px) {
   .app {
-    padding-right: 16px;
-    padding-left: 16px;
+    padding-right: 14px;
+    padding-left: 14px;
   }
 
   .intro h1 {
-    font-size: clamp(2.5rem, 13vw, 3.3rem);
+    font-size: clamp(2.6rem, 13vw, 3.4rem);
   }
 
   .add-btn {
@@ -253,8 +357,8 @@
   }
 
   .preview-xp {
-    font-size: 9.5px;
     padding: 3px 6px;
+    font-size: 9.5px;
   }
 
   .log-head {
@@ -306,7 +410,7 @@
     flex-direction: column;
     align-items: flex-end;
     gap: 5px;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   .xp-chip {
@@ -335,7 +439,6 @@
 
   .panel {
     padding: 18px;
-    border-radius: 18px;
   }
 
   .player-card {
@@ -347,20 +450,20 @@
   }
 
   .tier-ring {
-    width: 108px;
-    height: 108px;
+    width: 106px;
+    height: 106px;
   }
 
   .tier-num {
-    font-size: 39px;
+    font-size: 38px;
   }
 
   .player-title {
-    font-size: clamp(1.75rem, 8.5vw, 2.2rem);
+    font-size: clamp(1.7rem, 8.5vw, 2.15rem);
   }
 
   .stat {
-    padding: 10px 10px 9px;
+    padding: 10px 9px 9px;
   }
 
   .stat-value {
@@ -368,8 +471,8 @@
   }
 
   .week-marker {
-    width: 32px;
-    height: 32px;
+    width: 31px;
+    height: 31px;
   }
 
   .quests-card {
@@ -379,6 +482,7 @@
   .pass-head {
     align-items: flex-start;
     margin-bottom: 16px;
+    padding-inline-end: 0;
   }
 
   .pass-meta {
@@ -397,11 +501,10 @@
 
   .modal-inner {
     padding: 22px 18px;
-    border-radius: 18px;
   }
 
   .confirm-modal .modal-inner {
-    padding: 24px 20px 22px;
+    padding: 24px 18px 20px;
   }
 
   .title-grid {
@@ -410,7 +513,7 @@
   }
 
   .title-option {
-    min-height: 56px;
+    min-height: 58px;
     gap: 8px;
     padding: 9px 8px;
   }
@@ -435,24 +538,21 @@
   }
 
   .theme-option {
-    min-height: 54px;
-    gap: 8px;
+    min-height: 56px;
+    gap: 7px;
     padding: 8px;
-  }
-
-  .theme-swatch {
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
   }
 
   .theme-option .option-name {
     font-size: 11.5px;
   }
 
+  .theme-option .option-check {
+    display: none;
+  }
+
   .tier-up-card {
-    padding: 28px 20px 24px;
-    border-radius: 22px;
+    padding: 26px 18px 22px;
   }
 
   .toast-stack {
@@ -462,6 +562,30 @@
   .toast {
     font-size: 12.5px;
   }
+
+  .sync-banner {
+    flex-wrap: wrap;
+  }
+
+  .sync-banner-text {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .sync-banner-retry {
+    margin-inline-start: 36px;
+  }
+
+  .account-card {
+    padding: 12px;
+  }
+
+  .account-actions .outline-btn {
+    width: 100%;
+  }
+
+  .import-card {
+    padding: 12px;
+  }
 }
 
 @media (max-width: 400px) {
@@ -469,8 +593,21 @@
     display: none;
   }
 
-  .hints-tip {
+  #soundToggle {
     display: none;
+  }
+
+  .topbar-actions {
+    gap: 4px;
+  }
+
+  .brand-word {
+    font-size: 19px;
+  }
+
+  .theme-menu {
+    right: 8px;
+    left: 8px;
   }
 
   .clear-btn span {
@@ -497,6 +634,10 @@
   .setting-row > div {
     min-width: 100%;
   }
+
+  .auth-controls {
+    gap: 6px;
+  }
 }
 
 /* Touch screens have no hover, so row actions stay visible at all times. */
@@ -512,16 +653,14 @@
   }
 
   /* Invisible hit area around the visual checkbox, without shifting layout. */
-  .task-check {
-    position: relative;
-  }
-
   .task-check::after {
     content: '';
     position: absolute;
     inset: -8px;
   }
 }
+
+/* ---------- Reduced motion (OS preference or html.reduce-motion) ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -540,4 +679,37 @@
   .pass-track {
     scroll-behavior: auto;
   }
+
+  .theme-shift-layer {
+    display: none !important;
+  }
+}
+
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.reduce-motion .rv {
+  opacity: 1;
+  transform: none;
+}
+
+html.reduce-motion .rv-rule {
+  transform: scaleX(1);
+}
+
+html.reduce-motion .cursor,
+html.reduce-motion .cursor-trail,
+html.reduce-motion .wipe-layer,
+html.reduce-motion .theme-shift-layer {
+  display: none !important;
 }

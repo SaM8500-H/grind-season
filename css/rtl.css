@@ -1,8 +1,9 @@
 /* ==========================================================================
-   GRIND SEASON — RTL + Persian typography
+   GRIND SEASON — RTL + PERSIAN TYPOGRAPHY
    --------------------------------------------------------------------------
-   Physical properties in the base sheets are mirrored here with [dir="rtl"]
-   overrides. Persian never gets letter-spacing (it breaks glyph joining).
+   Base sheets use logical properties wherever possible. This file holds the
+   remaining physical mirrors and the Persian type corrections.
+   Persian never gets letter-spacing (it breaks glyph joining).
    ========================================================================== */
 
 html[lang="fa"] {
@@ -18,7 +19,12 @@ html[lang="fa"] * {
 /* The wordmark is Latin and stays in Anton. */
 html[lang="fa"] .brand-word {
   font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
-  letter-spacing: 0.045em !important;
+  letter-spacing: 0.04em !important;
+}
+
+html[lang="fa"] .footer-name {
+  font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  letter-spacing: 0.06em !important;
 }
 
 /* Persian glyphs need taller line boxes than the all-caps Latin display face. */
@@ -26,8 +32,12 @@ html[lang="fa"] .intro h1 {
   line-height: 1.14;
 }
 
+html[lang="fa"] .auth-hero h1 {
+  line-height: 1.24;
+}
+
 html[lang="fa"] .player-title {
-  line-height: 1.28;
+  line-height: 1.3;
 }
 
 html[lang="fa"] .pass-heading h2 {
@@ -42,23 +52,34 @@ html[lang="fa"] .modal-head h2,
 html[lang="fa"] .confirm-modal h2,
 html[lang="fa"] .tier-up-card h2,
 html[lang="fa"] .auth-form-title {
-  line-height: 1.32;
+  line-height: 1.34;
 }
 
-html[lang="fa"] .auth-hero h1 {
-  line-height: 1.24;
+html[lang="fa"] .solid-btn,
+html[lang="fa"] .outline-btn,
+html[lang="fa"] .danger-solid,
+html[lang="fa"] .danger-btn,
+html[lang="fa"] .add-btn,
+html[lang="fa"] .empty-btn,
+html[lang="fa"] .save-btn,
+html[lang="fa"] .cancel-btn {
+  line-height: 1.45;
+}
+
+html[lang="fa"] .log-title {
+  line-height: 1.35;
 }
 
 html[lang="fa"] .account-details strong {
-  line-height: 1.4;
-}
-
-html[lang="fa"] .account-delete h3 {
-  line-height: 1.38;
+  line-height: 1.45;
 }
 
 html[lang="fa"] .option-name {
   line-height: 1.45;
+}
+
+html[lang="fa"] .theme-option .option-name {
+  line-height: 1.5;
 }
 
 html[lang="fa"] .howto h3 {
@@ -67,8 +88,7 @@ html[lang="fa"] .howto h3 {
 
 html[lang="fa"] .howto p,
 html[lang="fa"] .auth-points li,
-html[lang="fa"] .intro-sub,
-html[lang="fa"] .auth-hero-sub {
+html[lang="fa"] .intro-sub {
   line-height: 1.75;
 }
 
@@ -78,17 +98,22 @@ html[lang="fa"] .auth-hero-sub {
 
 html[lang="fa"] .panel-note,
 html[lang="fa"] .modal-sub,
-html[lang="fa"] .manual-foot-note,
+html[lang="fa"] .modal-foot-note,
 html[lang="fa"] .auth-note,
 html[lang="fa"] .auth-footer-note,
 html[lang="fa"] .confirm-modal p,
-html[lang="fa"] .account-delete p {
+html[lang="fa"] .tier-up-card p,
+html[lang="fa"] .quest-desc {
   line-height: 1.8;
 }
 
 html[lang="fa"] .pass-reward {
   line-height: 1.35;
   text-transform: none;
+}
+
+html[lang="fa"] .quest-desc {
+  white-space: normal;
 }
 
 html[lang="fa"] .tier-cap {
@@ -104,11 +129,13 @@ html[lang="fa"] .qcount,
 html[lang="fa"] .xp-copy,
 html[lang="fa"] .xp-chip,
 html[lang="fa"] .preview-xp,
-html[lang="fa"] .quest-reward {
+html[lang="fa"] .quest-reward,
+html[lang="fa"] .days-left,
+html[lang="fa"] .week-summary {
   font-size: 10.5px;
 }
 
-/* ---------- Mirroring ---------- */
+/* ---------- Directional mirrors ---------- */
 
 [dir="rtl"] .flip-rtl {
   scale: -1 1;
@@ -119,66 +146,82 @@ html[lang="fa"] .quest-reward {
   margin-right: auto;
 }
 
-[dir="rtl"] .eyebrow .slash {
-  margin-right: 0;
-  margin-left: 5px;
+[dir="rtl"] .topbar::before,
+[dir="rtl"] .rv-rule {
+  background: linear-gradient(270deg, var(--accent), var(--hair-strong) 34%, transparent 88%);
+  transform-origin: right center;
 }
 
-[dir="rtl"] .eyebrow-date {
-  margin-left: 0;
-  margin-right: 9px;
-  padding-left: 0;
-  padding-right: 10px;
-  border-left: 0;
-  border-right: 1px solid var(--line-strong);
+[dir="rtl"] .solid-btn::before,
+[dir="rtl"] .outline-btn::before,
+[dir="rtl"] .danger-solid::before,
+[dir="rtl"] .danger-btn::before,
+[dir="rtl"] .empty-btn::before,
+[dir="rtl"] .save-btn::before,
+[dir="rtl"] .cancel-btn::before,
+[dir="rtl"] .add-btn::before,
+[dir="rtl"] .clear-btn::after,
+[dir="rtl"] .text-btn::after,
+[dir="rtl"] .auth-change-btn::after {
+  transform-origin: right center;
+}
+
+[dir="rtl"] .text-btn:hover .icon,
+[dir="rtl"] .text-btn:focus-visible .icon {
+  transform: translateX(-3px);
+}
+
+[dir="rtl"] .task-actions {
+  transform: translateX(-4px);
+}
+
+[dir="rtl"] .theme-choice-check,
+[dir="rtl"] .option-check {
+  transform: translateX(3px);
+}
+
+[dir="rtl"] .theme-choice.is-active .theme-choice-check,
+[dir="rtl"] .title-option.is-equipped .option-check,
+[dir="rtl"] .theme-option.is-equipped .option-check {
+  transform: none;
+}
+
+[dir="rtl"] .account-chip {
+  padding: 0 5px 0 11px;
+}
+
+[dir="rtl"] .toast {
+  padding: 11px 13px 11px 11px;
 }
 
 [dir="rtl"] .date-tile {
-  padding: 9px 15px 9px 19px;
-}
-
-[dir="rtl"] .date-tick {
-  right: auto;
-  left: 0;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
-[dir="rtl"] .capture::before {
-  left: auto;
-  right: 26px;
+  padding: 9px 14px 9px 18px;
 }
 
 [dir="rtl"] .capture-bar {
-  padding: 8px 15px 8px 8px;
-}
-
-[dir="rtl"] .hints-label {
-  margin-right: 0;
-  margin-left: 2px;
-}
-
-[dir="rtl"] .hints-tip,
-[dir="rtl"] .preview-xp {
-  margin-left: 0;
-  margin-right: auto;
+  padding: 8px 14px 8px 8px;
 }
 
 [dir="rtl"] .task {
-  padding: 15px 17px 15px 14px;
+  padding: 14px 16px 14px 12px;
 }
 
-[dir="rtl"] .task::before {
-  left: auto;
-  right: 0;
-}
-
-[dir="rtl"] .task-index {
-  text-align: left;
-}
-
-/* Titles keep their own bidi direction (dir="auto") but sit next to the
-   checkbox side of the row, so Latin titles don't hug the XP chip. */
 [dir="rtl"] .task-title {
+  text-align: right;
+}
+
+[dir="rtl"] .task.is-completing {
+  background:
+    linear-gradient(270deg, rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.03) 58%, transparent),
+    var(--row-bg);
+}
+
+[dir="rtl"] .quest.is-done {
+  background: linear-gradient(270deg, rgba(var(--accent-rgb), 0.1), rgba(var(--accent-rgb), 0.02));
+}
+
+[dir="rtl"] .edit-tags::placeholder,
+[dir="rtl"] .capture-input::placeholder {
   text-align: right;
 }
 
@@ -189,136 +232,80 @@ html[lang="fa"] .quest-reward {
   unicode-bidi: isolate;
 }
 
-[dir="rtl"] .account-name {
-  direction: ltr;
-}
-
-[dir="rtl"] .task-side {
-  margin-left: 0;
-  margin-right: 2px;
-}
-
-[dir="rtl"] .task-actions {
-  transform: translateX(-3px);
-}
-
-[dir="rtl"] .task--editing {
-  padding: 15px 18px 14px 16px;
-}
-
-[dir="rtl"] .edit-actions {
-  margin-left: 0;
-  margin-right: auto;
-}
-
-[dir="rtl"] .text-btn:hover .icon {
-  transform: translateX(-3px);
-}
-
-[dir="rtl"] .player-card::before {
-  right: auto;
-  left: -130px;
-}
-
-[dir="rtl"] .player-card::after {
-  right: auto;
-  left: 0;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
-[dir="rtl"] .xp-next {
-  margin-left: 0;
-  margin-right: 4px;
-}
-
-[dir="rtl"] .reset-chip strong {
-  margin-left: 0;
-  margin-right: 2px;
-}
-
-[dir="rtl"] .qcount {
-  text-align: left;
-}
-
-[dir="rtl"] .pass-card::after {
-  right: auto;
-  left: 0;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
 [dir="rtl"] .pass-node:not(:first-child)::before {
   right: auto;
   left: 50%;
-}
-
-[dir="rtl"] .title-option,
-[dir="rtl"] .theme-option {
-  text-align: right;
-}
-
-[dir="rtl"] .howto-num {
-  right: auto;
-  left: 12px;
-}
-
-[dir="rtl"] .howto h3 {
-  padding-right: 0;
-  padding-left: 42px;
 }
 
 [dir="rtl"] .switch[aria-checked="true"] > span {
   transform: translateX(-20px);
 }
 
-[dir="rtl"] .toast {
-  padding: 10px 13px 10px 11px;
+/* ---------- Mirrored angular notches ---------- */
+
+[dir="rtl"] .brand-mark {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 
-[dir="rtl"] .account-chip {
-  padding: 0 5px 0 12px;
+[dir="rtl"] .account-avatar {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px));
 }
 
-[dir="rtl"] .auth-account-chip {
-  padding: 4px 4px 4px 11px;
+[dir="rtl"] .date-tile {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
 
-[dir="rtl"] .task.is-completing {
-  background:
-    linear-gradient(270deg, rgba(var(--accent-rgb), 0.17), rgba(var(--accent-rgb), 0.035) 58%, transparent),
-    var(--panel);
+[dir="rtl"] .capture {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
 }
 
-html[data-theme="bloodmoon"][dir="rtl"] .task.is-completing {
-  background:
-    linear-gradient(270deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.05) 58%, transparent),
-    var(--panel);
+[dir="rtl"] .task-check {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px));
 }
 
-[dir="rtl"] .quest.is-done {
-  background: linear-gradient(270deg, rgba(var(--accent-rgb), 0.095), rgba(var(--accent-rgb), 0.025));
+[dir="rtl"] .week-marker,
+[dir="rtl"] .days-left {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px));
 }
 
-html[data-theme="bloodmoon"][dir="rtl"] .quest.is-done {
-  background: linear-gradient(270deg, rgba(var(--accent-rgb), 0.14), rgba(67, 0, 9, 0.22));
+[dir="rtl"] .quest-icon,
+[dir="rtl"] .option-icon,
+[dir="rtl"] .import-card-icon {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%, 0 calc(100% - 7px));
 }
 
-[dir="rtl"] .date-tile::before {
-  background: linear-gradient(240deg, rgba(var(--accent-rgb), 0.07), transparent 55%);
+[dir="rtl"] .pass-icon {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 9px 100%, 0 calc(100% - 9px));
 }
 
-[dir="rtl"] .xp-bar-fill {
-  margin-left: auto;
+[dir="rtl"] .auth-point-icon {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 5px 100%, 0 calc(100% - 5px));
 }
 
-/* Selects + inputs inside the app keep their intended reading direction. */
-[dir="rtl"] .edit-tags::placeholder,
-[dir="rtl"] .capture-input::placeholder {
-  text-align: right;
+[dir="rtl"] .auth-step-icon {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+[dir="rtl"] .confirm-mark {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+[dir="rtl"] .panel::before {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[dir="rtl"] .player-card::before {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[dir="rtl"] .modal-inner::after,
+[dir="rtl"] .auth-card::after {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 /* ---------- Responsive mirroring ---------- */
 
-@media (max-width: 620px) {
+@media (max-width: 980px) {
   [dir="rtl"] .account-chip {
     padding: 0;
   }
@@ -332,8 +319,10 @@ html[data-theme="bloodmoon"][dir="rtl"] .quest.is-done {
   [dir="rtl"] .task {
     padding: 13px 14px 13px 11px;
   }
+}
 
-  [dir="rtl"] .task-side {
-    margin-right: 0;
+@media (max-width: 760px) {
+  [dir="rtl"] .topbar::before {
+    background: linear-gradient(270deg, var(--accent), var(--hair-strong) 34%, transparent 88%);
   }
 }
